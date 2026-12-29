@@ -256,88 +256,100 @@
 
 
   /* ---------- início: uma cena só, sem corte. A câmera sobe do ombro ao rosto, os olhos se abrem e encaram
-     quem chegou. No computador, a rolagem conduz a cena, igual na ida e na volta; no celular, ela toca sozinha ---------- */
+     quem chegou. No computador, a rolagem conduz a cena, igual na ida e na volta, em três planos: a luz do fundo,
+     o título e ela, que passa na frente dele. No celular, a cena toca sozinha ---------- */
   function initHero() {
     const hero = $('.hero');
     if (!hero) return;
     anchors['#inicio'] = () => 0;
-    const media = $('.hero-media', hero);
-    const reel = $('.hm-reel', hero);
-    const copy = $('.hero-copy', hero);
+    const fig = $('.hm-fig', hero);
+    const luz = $('.hm-luz', hero);
     const video = $('.hm-video', hero);
-    const btn = $('.hm-pause', hero);
-    const side = $('.hm-side', hero);
-    const shade = $('.hm-shade', hero);
-    const fade = $('.hm-end', hero);
+    const title = $('.hero-title', hero);
     const lines = $$('.lni', hero);
+    const extra = [$('.hero-lead', hero), $('.hero-cta', hero)];
     // quem pede menos movimento fica com a imagem parada do olhar
     if (!anim || !video) return;
     G.fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.09, delay: 0.2 });
-    G.fromTo($$('.hero-lead, .hero-cta', hero), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1, delay: 0.65, clearProps: 'transform' });
-    G.fromTo(media, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'power2.out' });
+    G.fromTo(fig, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'power2.out' });
     const afterLoad = (fn) => {
       if (document.readyState === 'complete') setTimeout(fn, 200);
       else addEventListener('load', () => setTimeout(fn, 200), { once: true });
     };
+    const rise = () => G.fromTo(extra, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1, delay: 0.65, clearProps: 'transform' });
     // quem economiza dados fica com a imagem de abertura
-    if (navigator.connection && navigator.connection.saveData) return;
-    if (mqMobile.matches) { heroLoop(hero, video, btn, copy, afterLoad); return; }
+    if (navigator.connection && navigator.connection.saveData) { rise(); return; }
+    if (mqMobile.matches) { rise(); heroLoop(hero, video, $('.hm-pause', hero), $('.hero-copy', hero), afterLoad); return; }
 
+    const cv = document.createElement('canvas');
+    const gl = 'VideoDecoder' in window && cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+    // sem decodificador de vídeo, o topo fica com a imagem de abertura e não prende a rolagem
+    if (!gl) { rise(); return; }
     hero.classList.add('is-scrub');
-    if (canHover) {
-      const qx = G.quickTo(reel, 'x', { duration: 1.8, ease: 'power3' });
-      const qy = G.quickTo(reel, 'y', { duration: 1.8, ease: 'power3' });
-      hero.addEventListener('pointermove', (e) => { qx((e.clientX / innerWidth - 0.5) * -18); qy((e.clientY / innerHeight - 0.5) * -11); });
-      hero.addEventListener('pointerleave', () => { qx(0); qy(0); });
-    }
+    cv.className = 'hm-video hm-cv'; cv.setAttribute('aria-hidden', 'true');
+    video.replaceWith(cv);
 
     const SCREENS = 4; // quantas alturas de tela a cena dura
-    const FLY = 0.92; // a cena ocupa 92% da rolagem; o resto é a pausa no olhar
-    const OUT = [0.04, 0.18]; const BACK = [0.83, 0.96]; // quando o título sai e quando volta
+    const FLY = 0.94; // a cena ocupa 94% da rolagem; o resto é a pausa no olhar
     const smooth = (x) => x * x * (3 - 2 * x);
-    const win = (v, [a, b]) => clamp((v - a) / (b - a), 0, 1);
+    const win = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
     let prog = 0; let live = true;
-    ST.create({
+    const pin = ST.create({
       trigger: hero, start: 'top top', end: () => `+=${Math.round(innerHeight * SCREENS)}`,
       pin: true, pinSpacing: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
       onUpdate: (self) => { prog = self.progress; },
     });
 
-    // o título sai quando a cena começa e volta, linha por linha, quando ela encara a câmera;
-    // as sombras existem por causa do texto, então saem e voltam com ele
-    let painted = ''; let back = false;
-    const paint = (u) => {
-      const ret = smooth(win(u, BACK));
-      const vis = clamp(1 - smooth(win(u, OUT)) + ret, 0, 1);
-      const end = win(prog, [FLY + 0.03, 1]);
-      const k = `${vis.toFixed(3)}|${end.toFixed(3)}`;
-      if (k === painted) return;
-      painted = k;
-      copy.style.opacity = vis.toFixed(3);
-      copy.style.visibility = vis < 0.01 ? 'hidden' : 'visible';
-      copy.style.transform = `translate3d(0, ${((1 - vis) * (u > 0.5 ? 26 : -40)).toFixed(1)}px, 0)`;
-      side.style.opacity = (0.06 + vis * 0.94).toFixed(3);
-      shade.style.opacity = (0.25 + vis * 0.75).toFixed(3);
-      fade.style.opacity = end.toFixed(3);
-      if (ret > 0.02 && !back) { back = true; G.fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 1.4, ease: 'expo.out', stagger: 0.1, overwrite: true }); }
-      if (ret === 0 && back) { back = false; G.set(lines, { yPercent: 0, overwrite: true }); }
+    // a tela da cena é 16:9 e cobre o topo inteiro; o título desce, na volta, para perto do texto
+    let SW = 0; let SH = 0; let drop = 0; let sink = 0;
+    // Aparelho sobrecarregado: por vinte segundos a cena anda numa tela menor e a no máximo trinta quadros por
+    // segundo: um ritmo constante se vê mais liso do que um alto aos trancos. Ao parar, volta à nitidez inteira
+    let full = 1280; let pace = 16; let tired = 0;
+    const size = (w) => { if (cv.width !== w) { cv.width = w; cv.height = (w * 9) / 16; shown = ''; } };
+    const measure = () => {
+      SW = Math.max(innerWidth, (innerHeight * 16) / 9); SH = (SW * 9) / 16;
+      // janela baixa e larga: na abertura a cena se alinha pelo alto, para o ombro não subir em cima do título
+      sink = Math.max(0, SH - innerHeight) / 2 / SH;
+      full = clamp(Math.round((SW * (devicePixelRatio || 1)) / 64) * 64, 1280, 2304);
+      size(full);
+      drop = Math.max(0, extra[0].offsetTop - title.offsetTop - title.offsetHeight - 26);
+      painted = '';
     };
 
-    // A cena é uma sequência de fotos desenhadas numa tela: qualquer instante aparece na hora, para a frente ou
-    // para trás. Cada foto guarda um recorte do clipe, e a câmera anda dentro dele a cada quadro da página: por isso
-    // o movimento continua liso mesmo entre duas fotos.
-    const cv = document.createElement('canvas');
-    cv.className = 'hm-video hm-cv'; cv.setAttribute('aria-hidden', 'true');
-    video.replaceWith(cv);
-    const g = cv.getContext('2d', { alpha: false });
-    let shown = '';
-    const fit = () => {
-      const w = clamp(Math.round((Math.max(innerWidth, (innerHeight * 16) / 9) * (devicePixelRatio || 1)) / 160) * 160, 1280, 1920);
-      if (cv.width === w) return;
-      cv.width = w; cv.height = (w * 9) / 16; g.imageSmoothingQuality = 'high'; shown = '';
+    // o mouse move os três planos em medidas diferentes: o fundo mais, ela menos. É isso que dá a distância
+    let mx = 0; let my = 0; let tx = 0; let ty = 0;
+    if (canHover) {
+      hero.addEventListener('pointermove', (e) => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; });
+      hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+    }
+
+    // O título sai por trás dela quando a câmera se aproxima e volta por trás do rosto quando ela encara quem chegou.
+    // O texto pequeno e os botões ficam na frente de tudo e só esmaecem
+    const lead = { in: 0 };
+    G.to(lead, { in: 1, duration: 1.3, ease: 'expo.out', delay: 0.65 });
+    const side = $('.hm-side', hero); const fade = $('.hm-end', hero);
+    let painted = '';
+    const paint = (u) => {
+      const k = `${u.toFixed(5)}|${prog.toFixed(4)}|${mx.toFixed(4)}|${my.toFixed(4)}|${lead.in.toFixed(3)}`;
+      if (k === painted) return;
+      painted = k;
+      const back = u > 0.5;
+      const go = back ? 1 - smooth(win(u, 0.76, 0.975)) : smooth(win(u, 0.01, 0.21));
+      const vis = back ? smooth(win(u, 0.76, 0.83)) : 1 - smooth(win(u, 0.13, 0.2));
+      title.style.opacity = vis.toFixed(3);
+      title.style.visibility = vis < 0.01 ? 'hidden' : 'visible';
+      title.style.transform = `translate3d(${(go * SW * (back ? 0.34 : 0.42) + mx * -14).toFixed(1)}px, ${((back ? drop : 0) + (back ? 0 : go * SH * 0.05) + my * -8).toFixed(1)}px, 0)`;
+      title.style.zIndex = back && go < 0.01 ? 6 : ''; // já no lugar, longe do rosto: a sombra do fim não o apaga
+      const txt = back ? smooth(win(u, 0.87, 0.985)) : 1 - smooth(win(u, 0.03, 0.15));
+      const on = txt * lead.in;
+      extra.forEach((el, n) => {
+        el.style.opacity = on.toFixed(3);
+        el.style.visibility = on < 0.01 ? 'hidden' : 'visible';
+        el.style.transform = on > 0.999 ? 'none' : `translate3d(0, ${((1 - lead.in) * 24 + (1 - txt) * (back ? 22 + n * 12 : -22)).toFixed(1)}px, 0)`;
+      });
+      side.style.opacity = (back ? 0 : txt).toFixed(3);
+      fade.style.opacity = win(prog, FLY + 0.02, 1).toFixed(3);
     };
-    fit();
-    addEventListener('resize', fit);
 
     // curva sem solavanco que passa por todos os pontos da câmera e nunca volta para trás sem motivo
     const curve = (xs, ys) => {
@@ -351,83 +363,172 @@
         return (2 * b - 3 * a + 1) * ys[i] + (b - 2 * a + u) * h * m[i] + (3 * a - 2 * b) * ys[i + 1] + (b - a) * h * m[i + 1];
       };
     };
-    let scene = null; let timeAt; let camX; let camY; let camZ; let LAST = 0;
+    let scene = null; let timeAt; let camX; let camY; let camZ; let camS; let LAST = 0; let GOP = 4;
     const open = (idx) => {
       const us = idx.camera.map((k) => k[0]);
-      [timeAt, camX, camY, camZ] = [1, 2, 3, 4].map((n) => curve(us, idx.camera.map((k) => k[n])));
-      LAST = idx.fotos.length - 1; scene = idx;
+      [timeAt, camX, camY, camZ, camS] = [1, 2, 3, 4, 5].map((n) => curve(us, idx.camera.map((k) => k[n])));
+      LAST = idx.tam.length - 1; GOP = idx.grupo; scene = idx;
     };
-    // o que a câmera vê no ponto u, em frações do clipe
+    // o que a câmera vê no ponto u, em frações do clipe. Pode passar da beirada: ali já é sombra
     const view = (u) => {
       const z = camZ(u); const w = 1 / z; const h = (0.5625 * scene.prop) / z;
-      return { x: camX(u) - w / 2, y: clamp(camY(u) - h / 2, 0, 1 - h), w, h };
+      return { x: camX(u) - w / 2 + mx * 0.011, y: camY(u) - h / 2 - sink * h * (1 - smooth(win(u, 0.04, 0.3))) + my * 0.008, w, h };
     };
 
-    // só ficam abertas na memória as fotos em volta do ponto atual, mais à frente no sentido da rolagem,
-    // e a primeira e a última, que estão sempre prontas
-    const blobs = []; const bmp = new Map(); const busy = new Set(); const bad = new Set();
-    let aim = [0, 1, 0]; let ready = false;
-    // cada foto aberta já pede a próxima: a fila não depende do ritmo da página
-    const decode = (i) => {
-      busy.add(i);
-      // uma foto que não abre fica de fora (nunca é tentada de novo); a próxima é pedida no quadro seguinte
-      createImageBitmap(blobs[i])
-        .then((bm) => { if (bmp.has(i)) bm.close(); else bmp.set(i, bm); }, () => { bad.add(i); })
-        .finally(() => { busy.delete(i); requestAnimationFrame(() => { if (live) pump(...aim); }); });
+    /* A figura é desenhada pela placa de vídeo. Cada quadro do vídeo traz a cor dela e, embaixo, o recorte; o que não é
+       ela fica transparente. Entre dois quadros, os dois se fundem já alinhados pelo movimento da imagem */
+    const VERT = `#version 300 es
+      out vec2 uv; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+    const FRAG = `#version 300 es
+      precision highp float;
+      uniform sampler2D Ya, Ua, Va, Yb, Ub, Vb; uniform vec4 view, mov; uniform float mixv, esq, junto; in vec2 uv; out vec4 o;
+      const vec3 noite = vec3(.071, .024, .051);
+      vec4 pega(sampler2D Y, sampler2D U, sampler2D V, vec2 c) {
+        vec2 k = clamp(c, vec2(.0006, .0014), vec2(.9994, .9986));
+        float a = clamp((texture(Y, vec2(k.x * .5, (2. + k.y) / 3.)).r - .0627) * 1.19 - .02, 0., 1.);
+        vec2 q = vec2(k.x, k.y * 2. / 3.);
+        float y = (texture(Y, q).r - .0627) * 1.1644; vec4 u = texture(U, q);
+        vec2 w = (junto > .5 ? u.rg : vec2(u.r, texture(V, q).r)) - .502;
+        vec3 cor = vec3(y + 1.7927 * w.y, y - .2132 * w.x - .5329 * w.y, y + 2.1124 * w.x);
+        return vec4(clamp(cor, vec3(0.), vec3(a)), a);
+      }
+      float grao(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+      void main() {
+        vec2 c = view.xy + uv * view.zw;
+        vec4 f = pega(Ya, Ua, Va, c - mov.xy);
+        if (mixv > 0.) f = mix(f, pega(Yb, Ub, Vb, c + mov.zw), mixv);
+        f *= smoothstep(0., .05, c.x) * smoothstep(0., .03, 1. - c.x);
+        f.rgb = mix(noite * f.a, f.rgb, smoothstep(0., esq, c.x) * smoothstep(0., .08, 1. - c.x));
+        float v = smoothstep(-.02, .13, c.y) * smoothstep(0., .2, 1. - c.y);
+        o = vec4(mix(noite, f.rgb, v) + (grao(gl_FragCoord.xy) - .5) / 255., 1. - (1. - f.a) * v);
+      }`;
+    let loc = null; let slots = [];
+    const NONE = -1;
+    const build = () => {
+      const p = gl.createProgram();
+      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
+        const s = gl.createShader(type); gl.shaderSource(s, src.trim()); gl.compileShader(s); gl.attachShader(p, s);
+      });
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
+      gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray());
+      loc = Object.fromEntries(['Ya', 'Ua', 'Va', 'Yb', 'Ub', 'Vb', 'view', 'mov', 'mixv', 'esq', 'junto'].map((n) => [n, gl.getUniformLocation(p, n)]));
+      ['Ya', 'Ua', 'Va', 'Yb', 'Ub', 'Vb'].forEach((n, k) => gl.uniform1i(loc[n], k));
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      return true;
     };
-    const KEEP = 28;
+    const slotOf = (i) => slots.find((s) => s.i === i);
+
+    /* O decodificador recebe grupos de quatro quadros: o primeiro é inteiro, os outros guardam só a diferença. Para mostrar
+       qualquer quadro basta abrir o grupo dele, então ir e voltar custam o mesmo */
+    const data = []; const SLOTS = 16;
+    let dec = null; let aim = [0, 1, 0]; let ready = false; let shown = ''; let pair = 1;
+    // quanto um quadro está longe do ponto atual; o que já ficou para trás conta em dobro
+    const far = (i) => { const d = (i - aim[0]) * aim[1]; return d < -1 ? -d * 2 : Math.abs(d); };
+    const plane = (s, k, w, h, one) => {
+      gl.activeTexture(gl.TEXTURE6); // uma unidade só para guardar: não mexe nas que estão desenhando
+      if (!s.tex[k]) {
+        s.tex[k] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, s.tex[k]);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, one ? gl.R8 : gl.RG8, w, h);
+        [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([n, v]) => gl.texParameteri(gl.TEXTURE_2D, n, v));
+      } else gl.bindTexture(gl.TEXTURE_2D, s.tex[k]);
+    };
+    const store = (i, buf, at) => {
+      let s = slotOf(i);
+      if (!s && slots.length < SLOTS) { s = { i: NONE, tex: [] }; slots.push(s); }
+      if (!s) { s = slots.reduce((x, y) => (far(y.i) > far(x.i) ? y : x)); if (far(s.i) <= far(i)) return; }
+      s.i = i;
+      const { w, h } = scene; pair = at.length === 2 ? 1 : 0;
+      at.forEach((p, k) => {
+        const one = k === 0 || !pair; const pw = k ? w / 2 : w; const ph = k ? h / 2 : h;
+        plane(s, k, pw, ph, one);
+        gl.pixelStorei(gl.UNPACK_ROW_LENGTH, one ? p.stride : p.stride / 2);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, pw, ph, one ? gl.RED : gl.RG, gl.UNSIGNED_BYTE, buf, p.offset);
+      });
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      shown = '';
+    };
+    const busy = new Map(); // grupo pedido -> [último quadro dele, quando foi pedido, quantos quadros]
+    let cost = 12; let done = 0; // quanto este aparelho leva por quadro, em ms: é o que decide o passo na pressa
+    const feed = (g, n) => {
+      busy.set(g, [g + n - 1, performance.now(), n]);
+      for (let k = 0; k < n; k += 1) dec.decode(new EncodedVideoChunk({ type: k ? 'delta' : 'key', timestamp: g + k, data: data[g + k] }));
+    };
+    const spare = [];
+    const arrive = async (frame) => {
+      const i = frame.timestamp; const g = Math.floor(i / GOP) * GOP;
+      const buf = spare.pop() || new Uint8Array(frame.allocationSize());
+      try { store(i, buf, await frame.copyTo(buf)); } catch (err) { /* um quadro perdido: o vizinho cobre */ }
+      frame.close(); spare.push(buf);
+      const job = busy.get(g);
+      if (!job || job[0] !== i) return;
+      busy.delete(g);
+      const now = performance.now();
+      cost += ((now - Math.max(job[1], done)) / job[2] - cost) * 0.25; done = now;
+      if (live) pump(...aim);
+    };
     const pump = (f, dir, speed) => {
       aim = [f, dir, speed];
-      // rolando depressa, abre uma foto a cada duas ou mais: na pressa a diferença não se vê
-      const step = clamp(Math.ceil(speed / 60), 1, 6);
-      const c = Math.round(f);
-      const order = [0, LAST, c, c + dir];
-      for (let k = 2; k <= 14; k += 1) order.push(c + dir * k * step);
-      for (let k = 1; k <= 4; k += 1) order.push(c - dir * k);
-      for (let n = 0; n < order.length && busy.size < 5; n += 1) {
-        const i = order[n];
-        if (i >= 0 && i <= LAST && blobs[i] && !bmp.has(i) && !busy.has(i) && !bad.has(i)) decode(i);
+      if (!dec || dec.state !== 'configured') return;
+      // alguns aparelhos seguram os últimos quadros até alguém pedir: depois de um tempo sem resposta, pede
+      if (busy.size && !dec.decodeQueueSize && performance.now() - [...busy.values()][0][1] > 1500) { busy.clear(); dec.flush().catch(() => {}); return; }
+      // se a rolagem corre mais do que o aparelho consegue abrir, abre só os quadros inteiros, um a cada quatro ou mais,
+      // já mirando aonde a cena vai estar. A imagem continua andando, porque o desenho completa o caminho entre dois quadros
+      const load = (speed * cost) / 700;
+      const order = [];
+      if (load > 1) {
+        const step = GOP * clamp(Math.ceil(load / GOP), 1, 3);
+        const c = Math.floor(clamp(f + dir * speed * cost * 0.002, 0, LAST) / step) * step;
+        for (let k = dir > 0 ? 0 : 1; k > -4 && k < 4; k += dir) order.push(c + k * step);
+      } else {
+        const c = Math.floor(f / GOP) * GOP;
+        order.push(c, Math.floor((Math.floor(f) + 1) / GOP) * GOP, c + dir * GOP, c + dir * 2 * GOP);
       }
-      // uma foto que acabou de ser pedida nunca é fechada: sem isso, a fila abriria e fecharia as mesmas sem parar
-      if (bmp.size > KEEP) {
-        const asked = new Set(order);
-        [...bmp.keys()].filter((i) => !asked.has(i))
-          .sort((x, y) => Math.abs(y - f) - Math.abs(x - f)).slice(0, bmp.size - KEEP)
-          .forEach((i) => { bmp.get(i).close(); bmp.delete(i); });
+      for (let q = 0; q < order.length && busy.size < 2; q += 1) {
+        const g = order[q];
+        if (g < 0 || g > LAST || busy.has(g) || !data[g]) continue;
+        let n = 1;
+        if (load <= 1) while (n < GOP && data[g + n]) n += 1;
+        let miss = false;
+        for (let k = 0; k < n; k += 1) if (!slotOf(g + k)) miss = true;
+        if (miss) feed(g, n);
       }
-    };
-    const near = (c) => {
-      for (let k = 0; k <= LAST; k += 1) { if (bmp.has(c - k)) return c - k; if (bmp.has(c + k)) return c + k; }
-      return -1;
-    };
-    const layer = (i, v, al) => {
-      const [, x, y, w, h] = scene.fotos[i]; const b = bmp.get(i);
-      const vw = Math.min(v.w, w); const vh = Math.min(v.h, h);
-      g.globalAlpha = al;
-      g.drawImage(b, ((clamp(v.x, x, x + w - vw) - x) / w) * b.width, ((clamp(v.y, y, y + h - vh) - y) / h) * b.height,
-        (vw / w) * b.width, (vh / h) * b.height, 0, 0, cv.width, cv.height);
     };
     const draw = (u, f) => {
-      const i = Math.min(LAST, Math.floor(f));
-      const a = bmp.has(i) ? i : near(i);
-      if (a < 0) return;
-      // uma foto se funde na seguinte só no meio do caminho entre as duas: sem imagem dupla
-      const mix = a === i && bmp.has(i + 1) ? clamp((f - i - 0.4) / 0.2, 0, 1) : 0;
+      // o quadro aberto logo antes e o logo depois do ponto atual
+      let a = null; let b = null;
+      slots.forEach((s) => { if (s.i === NONE) return; if (s.i <= f) { if (!a || s.i > a.i) a = s; } else if (!b || s.i < b.i) b = s; });
+      if (!a && !b) return;
+      const wide = a && b && b.i - a.i > GOP * 3; // vão grande demais para completar: fica o mais perto
+      if (!a || (wide && b.i - f < f - a.i)) { a = b; b = null; }
+      if (wide) b = null;
+      const m = b ? (f - a.i) / (b.i - a.i) : 0;
       const v = view(u);
-      const key = `${a}|${mix.toFixed(2)}|${v.x.toFixed(5)}|${v.y.toFixed(5)}|${v.w.toFixed(5)}`;
+      const key = `${a.i}|${m.toFixed(3)}|${v.x.toFixed(5)}|${v.y.toFixed(5)}|${v.w.toFixed(5)}`;
       if (key === shown) return;
       shown = key;
-      if (mix < 0.99) layer(a, v, 1);
-      if (mix > 0.01) layer(i + 1, v, mix);
-      g.globalAlpha = 1;
+      const A = scene.mov[a.i]; const B = scene.mov[(b || a).i]; const dx = B[0] - A[0]; const dy = B[1] - A[1];
+      gl.viewport(0, 0, cv.width, cv.height);
+      [...a.tex, ...(pair ? [null] : []), ...(b || a).tex].forEach((tx, k) => { if (tx) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, tx); } });
+      gl.uniform4f(loc.view, v.x, v.y, v.w, v.h);
+      gl.uniform4f(loc.mov, dx * m, dy * m, dx * (1 - m), dy * (1 - m));
+      gl.uniform1f(loc.mixv, m); gl.uniform1f(loc.esq, camS(u)); gl.uniform1f(loc.junto, pair);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!ready) { ready = true; hero.classList.add('is-playing'); }
+    };
+    // a luz do fundo fica mais longe do que ela: acompanha a câmera, mas anda mais com o mouse
+    const glow = (u) => {
+      const v = view(u);
+      luz.style.transform = `translate3d(${(((0.74 - v.x) / v.w - 0.5) * SW + mx * 46).toFixed(1)}px, ${(((0.42 - v.y) / v.h - 0.5) * SH + my * 30).toFixed(1)}px, 0) scale(${(camZ(u) * 2).toFixed(4)})`;
     };
 
     // Uma mola sem balanço segue a rolagem: a cena ganha e perde velocidade aos poucos, nos dois sentidos.
-    // Parada numa das pontas, ela continua viva: o tempo do clipe vai e volta bem devagar
-    const W = 9; const SWAY = [0.5, -0.6];
-    let ph = -1; let vel = 0; let life = 0; let clock = 0; let lastF = 0;
-    const target = () => clamp(prog / FLY, 0, 1);
+    // Parada numa das pontas, ela continua viva: o tempo do clipe vai e volta bem devagar, só pelos quadros que já
+    // estão abertos na memória, e depois de meio minuto descansa: a página parada quase não gasta
+    const W = 10; const SWAY = [0.28, -0.28];
+    let ph = -1; let vel = 0; let life = 0; let clock = 0; let lastF = 0; let rest = false;
+    // a ponta vale um pouco antes do fim exato: a rolagem raramente para no zero redondo
+    const target = () => { const p = clamp(prog / FLY, 0, 1); return p < 0.0008 ? 0 : p > 0.9992 ? 1 : p; };
     const spring = (dt) => {
       const to = target();
       if (ph < 0) { ph = to; return; }
@@ -436,9 +537,9 @@
       if (Math.abs(ph - to) < 0.0002 && Math.abs(vel) < 0.001) { ph = to; vel = 0; }
     };
     const breathe = (dt) => {
-      const rest = vel === 0 && (ph === 0 || ph === 1);
-      life += ((rest ? 1 : 0) - life) * (1 - Math.exp(-dt * (rest ? 0.9 : 6)));
-      if (!rest && life < 0.004) { life = 0; clock = 0; return 0; }
+      const end = vel === 0 && tired < performance.now() && clock < 28 && (ph === 0 || ph === 1);
+      life += ((end ? 1 : 0) - life) * (1 - Math.exp(-dt * (end ? 0.9 : 6)));
+      if (!end && life < 0.004) { life = 0; if (vel !== 0) clock = 0; return 0; }
       clock += dt;
       return SWAY[ph > 0.5 ? 1 : 0] * life * (1 - Math.cos((clock * Math.PI * 2) / 7)) * 0.5;
     };
@@ -448,39 +549,73 @@
       live = e.isIntersecting;
     }).observe(hero);
 
+    measure();
+    addEventListener('resize', measure);
+    if (document.fonts) document.fonts.ready.then(measure);
     let last = performance.now();
-    G.ticker.add(() => {
+    const tick = () => {
       const now = performance.now();
+      if (!live || document.hidden) { last = now; return; }
+      if (tired > now && now - last < 28) return;
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      if (!live || document.hidden) return;
+      const ease = 1 - Math.exp(-dt * 3.2);
+      mx += (tx - mx) * ease; my += (ty - my) * ease;
       spring(dt);
       paint(ph);
       if (!scene) return;
-      const f = clamp((timeAt(ph) + breathe(dt) - scene.fotos[0][0]) * scene.fps, 0, LAST);
+      glow(ph);
+      const f = clamp((timeAt(ph) + breathe(dt) - scene.inicio) * scene.fps, 0, LAST);
       pump(f, vel < 0 ? -1 : 1, dt ? Math.abs(f - lastF) / dt : 0);
       lastF = f;
-      draw(ph, f);
-    });
+      if (vel !== 0 && tired < now) { pace += (dt * 1000 - pace) * 0.06; if (pace > 32) { tired = now + 20000; pace = 16; } }
+      size(tired > now && vel !== 0 ? Math.min(960, full) : full);
+      // parada, ela se mexe devagar: metade dos quadros basta e o computador descansa
+      rest = vel === 0 && !rest;
+      if (!rest || !shown) draw(ph, f);
+    };
+    G.ticker.add(tick);
 
-    // As fotos chegam depois da página, em pacotes: primeiro a abertura, depois a cena inteira com uma foto a cada 8,
-    // e cada pacote seguinte preenche os vãos. Até a primeira chegar, a imagem de abertura fica no lugar
+    // se o aparelho não abre este vídeo, o topo solta a rolagem e fica com a imagem de abertura
+    const giveUp = () => {
+      G.ticker.remove(tick); pin.kill(true); hero.classList.remove('is-scrub', 'is-playing');
+      [title, ...extra].forEach((el) => el.removeAttribute('style'));
+      ST.refresh();
+    };
+    cv.addEventListener('webglcontextlost', giveUp);
+
+    // O vídeo chega depois da página, em pacotes: primeiro a abertura e o olhar, depois a cena inteira com um quadro a
+    // cada dezesseis, e cada pacote seguinte preenche os vãos. Até a primeira imagem, a de abertura fica no lugar
     afterLoad(async () => {
+      // a versão no endereço impede que o índice novo se junte a um pacote antigo guardado pelo navegador
+      const V = 'f2';
       try {
-        // a versão no endereço impede que o índice novo se junte a um pacote antigo guardado pelo navegador
-        const V = 'e1';
         const idx = await (await fetch(`assets/topo/cena/cena.json?v=${V}`)).json();
-        // numa rede lenta, fica com uma foto a cada duas: a câmera continua lisa e a página pesa a metade
+        // no processador, e não na placa de vídeo: numa máquina carregada, trazer cada quadro de volta da placa prende a página
+        const cfg = { codec: idx.codec, codedWidth: idx.w, codedHeight: idx.h, optimizeForLatency: true, hardwareAcceleration: 'prefer-software' };
+        if (!(await VideoDecoder.isConfigSupported(cfg)).supported) cfg.hardwareAcceleration = 'no-preference';
+        if (!(await VideoDecoder.isConfigSupported(cfg)).supported || !build()) { giveUp(); return; }
+        const start = () => {
+          dec = new VideoDecoder({
+            output: arrive,
+            // um tropeço do decodificador não derruba a cena: ele recomeça do ponto atual
+            error: () => { busy.clear(); fails += 1; if (fails < 4) start(); },
+          });
+          dec.configure(cfg);
+        };
+        let fails = 0;
+        start();
+        // numa rede lenta vêm só os quadros inteiros, um a cada quatro: a página pesa menos da metade
         const slow = navigator.connection && navigator.connection.downlink < 5;
         const packs = slow ? idx.leve : idx.pacotes.length;
         for (let k = 0; k < packs; k += 1) {
           const r = await fetch(`assets/topo/cena/p${k}.bin?v=${V}`);
           if (!r.ok) break;
-          const all = await r.blob();
+          const all = new Uint8Array(await r.arrayBuffer());
           let o = 0;
-          idx.pacotes[k].f.forEach((i, j) => { const n = idx.pacotes[k].s[j]; blobs[i] = all.slice(o, o + n, 'image/jpeg'); o += n; });
+          idx.pacotes[k].forEach((i) => { data[i] = all.subarray(o, o + idx.tam[i]); o += idx.tam[i]; });
           if (!scene) open(idx);
         }
-      } catch (err) { /* a imagem de abertura continua no lugar */ }
+      } catch (err) { if (!scene) giveUp(); }
     });
   }
 

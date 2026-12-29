@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/topo/topo-abertura.webp" media="(min-width: 901px) and (prefers-reduced-motion: no-preference)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/topo/topo-abertura-movel.webp" media="(max-width: 900px) and (prefers-reduced-motion: no-preference)" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=e3">
+<link rel="stylesheet" href="site.css?v=f2">
 <script>document.documentElement.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('still');</script>
 <script type="application/ld+json">
 {
@@ -362,20 +362,19 @@
       <a class="topline-cta" href="#baixar">Baixar o app <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </nav>
 
-    <div class="hero-media" aria-hidden="true">
-      <div class="hm-reel">
-        <picture>
-          <source media="(prefers-reduced-motion: reduce) and (max-width: 900px)" srcset="assets/topo/topo-olhar-movel.webp" width="720" height="960">
-          <source media="(prefers-reduced-motion: reduce)" srcset="assets/topo/topo-olhar.webp" width="1600" height="900">
-          <source media="(max-width: 900px)" srcset="assets/topo/topo-abertura-movel.webp" width="720" height="960">
-          <img class="hm-poster" src="assets/topo/topo-abertura.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
-        </picture>
-        <video class="hm-video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
-      </div>
-      <i class="hm-shade"></i>
-      <i class="hm-side"></i>
-      <i class="hm-end"></i>
+    <div class="hero-media" aria-hidden="true"><i class="hm-luz"></i></div>
+    <div class="hm-fig" aria-hidden="true">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce) and (max-width: 900px)" srcset="assets/topo/topo-olhar-movel.webp" width="864" height="1152">
+        <source media="(prefers-reduced-motion: reduce)" srcset="assets/topo/topo-olhar.webp" width="1920" height="1080">
+        <source media="(max-width: 900px)" srcset="assets/topo/topo-abertura-movel.webp" width="864" height="1152">
+        <img class="hm-poster" src="assets/topo/topo-abertura.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
+      </picture>
+      <video class="hm-video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
     </div>
+    <i class="hm-side" aria-hidden="true"></i>
+    <i class="hm-shade" aria-hidden="true"></i>
+    <i class="hm-end" aria-hidden="true"></i>
     <button class="hm-pause" type="button" aria-label="Pausar o vídeo" aria-pressed="false" hidden>
       <svg class="hm-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <svg class="hm-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.2v11.6L18 12z" fill="currentColor"/></svg>
@@ -955,6 +954,6 @@
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="site.js?v=e1"></script>
+<script src="site.js?v=f2"></script>
 </body>
 </html>

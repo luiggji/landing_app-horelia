@@ -673,41 +673,59 @@ body { background: #12060D; color: var(--on-night); }
 }
 
 
-/* ======================= INÍCIO: uma cena só, do ombro ao olhar ======================= */
-.hero { position: relative; z-index: 3; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; overflow: hidden; background: #12060D; }
-.hero::before { content: ''; position: absolute; right: -10%; bottom: -30%; width: 1100px; height: 900px; background: radial-gradient(closest-side, rgba(182, 59, 100, .32), rgba(182, 59, 100, 0)); pointer-events: none; }
-.hero .topline { z-index: 5; }
-.hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 30%; pointer-events: none; background: linear-gradient(0deg, #12060D 0%, rgba(18, 6, 13, .78) 28%, rgba(18, 6, 13, 0) 100%); }
+/* ======================= INÍCIO: uma cena só, do ombro ao olhar =======================
+   Três planos: a luz do fundo (1), o título (2) e ela (3), recortada do vídeo, que passa na frente dele.
+   As sombras (4) e o texto pequeno (6) ficam por cima. .hero-copy não pode virar um plano próprio
+   (nada de opacity, transform ou z-index nele), senão o título deixa de passar por trás dela. */
+.hero { --s: max(100vw, 177.78vh); position: relative; z-index: 3; min-height: 100vh; min-height: 100svh; overflow: hidden; background: #12060D; }
+.hero .topline { z-index: 7; max-width: none; }
 .hero .topline-brand { color: #FFF1F5; }
 .hero .topline-brand:hover { color: #F2A9C2; }
 .hero .topline-links { color: rgba(248, 237, 239, .82); }
 .hero .topline-cta { color: #F2A9C2; }
-.hero-media { position: absolute; inset: 0 0 2px; z-index: 1; overflow: hidden; }
-.hm-shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; background: linear-gradient(0deg, #12060D 0%, rgba(18, 6, 13, .42) 9%, rgba(18, 6, 13, 0) 24%), linear-gradient(180deg, rgba(18, 6, 13, .5) 0%, rgba(18, 6, 13, 0) 16%); }
-.hm-end { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0; background: linear-gradient(180deg, rgba(18, 6, 13, .1) 0%, rgba(18, 6, 13, .4) 58%, #12060D 100%); }
-.hm-side { position: absolute; inset: 0; z-index: 8; pointer-events: none; background: linear-gradient(90deg, rgba(18, 6, 13, .86) 0%, rgba(18, 6, 13, .62) 26%, rgba(18, 6, 13, .24) 43%, rgba(18, 6, 13, 0) 62%); }
-.hm-reel { position: absolute; inset: -2%; }
+.hero-media, .hm-fig, .hm-side, .hm-shade, .hm-end { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hero-media { z-index: 1; }
+.hm-luz { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * .9); height: calc(var(--s) * .624); margin: calc(var(--s) * -.312) 0 0 calc(var(--s) * -.45); background: radial-gradient(closest-side, rgba(168, 43, 82, 1) 0%, rgba(168, 43, 82, .914) 13%, rgba(168, 43, 82, .698) 26%, rgba(168, 43, 82, .445) 39%, rgba(168, 43, 82, .237) 52%, rgba(168, 43, 82, .105) 65%, rgba(168, 43, 82, .039) 78%, rgba(168, 43, 82, 0) 100%); transform: translate(calc(var(--s) * .403), calc(var(--s) * -.027)) scale(2.04); will-change: transform; }
+.hm-fig { z-index: 3; }
 /* um grão de película quase invisível: desfaz os degraus do degradê do fundo */
-.hm-reel::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: url('assets/topo/grao.png'); }
+.hm-fig::after { content: ''; position: absolute; inset: 0; background: url('assets/topo/grao.png'); }
 .hm-poster, .hm-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .hm-video { opacity: 0; transition: opacity .9s var(--ease); }
 .hero.is-playing .hm-video { opacity: 1; }
-.hm-pause { position: absolute; right: var(--pad); bottom: clamp(30px, 6vh, 60px); z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 241, 246, .26); border-radius: 50%; background: rgba(18, 6, 13, .32); color: rgba(255, 241, 246, .82); cursor: pointer; transition: border-color .3s, color .3s, background .3s; }
+.hm-side { z-index: 4; background: linear-gradient(90deg, rgba(18, 6, 13, .86) 0%, rgba(18, 6, 13, .62) 26%, rgba(18, 6, 13, .24) 43%, rgba(18, 6, 13, 0) 62%); }
+.hm-shade { z-index: 4; background: linear-gradient(0deg, #12060D 0%, rgba(18, 6, 13, .5) 7%, rgba(18, 6, 13, 0) 19%), linear-gradient(180deg, rgba(18, 6, 13, .4) 0%, rgba(18, 6, 13, 0) 14%); }
+.hm-end { z-index: 4; opacity: 0; background: linear-gradient(180deg, rgba(18, 6, 13, 0) 42%, rgba(18, 6, 13, .62) 74%, #12060D 100%); }
+.hm-pause { position: absolute; right: var(--pad); bottom: clamp(30px, 6vh, 60px); z-index: 6; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 241, 246, .26); border-radius: 50%; background: rgba(18, 6, 13, .32); color: rgba(255, 241, 246, .82); cursor: pointer; transition: border-color .3s, color .3s, background .3s; }
 .hm-pause:hover { border-color: rgba(242, 169, 194, .7); color: #FFF1F5; background: rgba(18, 6, 13, .5); }
 .hm-pause:focus-visible { outline: 2px solid #F2A9C2; outline-offset: 3px; }
 .hm-pause svg { grid-area: 1 / 1; width: 18px; height: 18px; }
 .hm-pause .hm-i-play, .hm-pause.is-paused .hm-i-pause { display: none; }
 .hm-pause.is-paused .hm-i-play { display: block; }
-.hero-copy { position: relative; z-index: 3; width: 100%; max-width: calc(min(760px, 54vw) + var(--pad)); padding: 130px var(--pad) clamp(64px, 12vh, 128px); will-change: opacity, transform; }
-.hero-title { margin: 0 0 24px; font: 400 clamp(44px, 6vw, 96px)/.96 var(--serif); letter-spacing: -.03em; color: #FFF4F7; }
+.hero-copy { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-height: 100vh; min-height: 100svh; width: 100%; max-width: calc(min(760px, 54vw) + var(--pad)); padding: clamp(104px, 16.5vh, 190px) var(--pad) clamp(48px, 9vh, 96px); }
+.hero-title, .hero-lead, .hero-cta { position: relative; z-index: 6; }
+.hero-title { margin: 0 0 26px; font: 400 clamp(44px, 6.6vw, 118px)/.96 var(--serif); letter-spacing: -.03em; color: #FFF4F7; }
 .hero-title .ln { display: block; overflow: hidden; padding-bottom: .07em; margin-bottom: -.07em; }
 .hero-title .lni { display: inline-block; }
 .hero-title em { font-style: italic; color: #F2A9C2; }
-.hero-lead { max-width: 40ch; margin-bottom: 28px; font-size: clamp(15.5px, 1.1vw, 18px); line-height: 1.65; color: rgba(248, 237, 239, .8); }
+.hero-lead { max-width: 40ch; margin-bottom: 28px; font-size: clamp(15.5px, 1.1vw, 18px); line-height: 1.65; color: rgba(248, 237, 239, .84); }
 .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 30px; }
 .hero-biz { display: inline-flex; align-items: center; gap: 8px; font: 500 14.5px/1.3 var(--sans); color: var(--on-night); }
 .hero-biz svg { width: 16px; height: 16px; transition: transform .45s var(--ease); }
 .hero-biz:hover svg { transform: translateX(4px); }
+@media (min-width: 901px) {
+  /* na abertura, o título fica no escuro, acima do ombro, e o texto embaixo */
+  .js:not(.still) .hero-title { z-index: 2; margin-bottom: auto; }
+  .js:not(.still) .hm-side { background: radial-gradient(70% 74% at 4% 100%, rgba(18, 6, 13, .9) 0%, rgba(18, 6, 13, .74) 42%, rgba(18, 6, 13, 0) 100%); }
+  /* janela baixa e larga: a imagem parada e a luz se alinham pelo alto, como a cena */
+  .js:not(.still) .hm-poster { object-position: 50% 0; }
+  .js:not(.still) .hm-luz { transform: translate(calc(var(--s) * .403), calc(var(--s) * -.027 + max(0px, (var(--s) * .5625 - 100vh) / 2))) scale(2.04); }
+  .hero.is-scrub .hero-title { will-change: transform, opacity; }
+  .hero .hm-cv { transition: opacity .2s linear; }
+  .hero.is-scrub.is-playing .hm-poster { visibility: hidden; transition: visibility 0s .22s; }
+  .still .hm-luz { transform: translate(calc(var(--s) * .423), calc(var(--s) * -.04)) scale(1.88); }
+}
+/* tela estreita: o texto quebra antes, para não encostar no rosto no fim da cena */
+@media (min-width: 901px) and (max-width: 1140px) { .hero-lead { max-width: 31ch; } }
 
 /* depois da cena, a faixa dos tipos de negócio é o respiro antes do agendamento */
 .niches { padding-top: clamp(90px, 14vh, 150px); }
@@ -741,17 +759,13 @@ body { background: #12060D; color: var(--on-night); }
 .faq-group + .faq-group { margin-top: 48px; }
 
 /* ======================= TELAS MENORES ======================= */
-/* aqui o texto chega mais perto do meio da imagem: a sombra vai junto */
-@media (max-width: 1240px) {
-  .hm-side { background: linear-gradient(90deg, rgba(18, 6, 13, .88) 0%, rgba(18, 6, 13, .74) 34%, rgba(18, 6, 13, .4) 52%, rgba(18, 6, 13, 0) 76%); }
-}
-
 @media (max-width: 900px) {
-  .hero-media { bottom: auto; height: min(64svh, 133vw); -webkit-mask: linear-gradient(0deg, transparent 0%, #000 30%); mask: linear-gradient(0deg, transparent 0%, #000 30%); }
-  .hm-side { display: none; }
+  .hero { display: flex; align-items: flex-end; }
+  .hero-media, .hm-side, .hm-end { display: none; }
+  .hm-fig { z-index: 1; bottom: auto; height: min(66svh, 133vw); -webkit-mask: linear-gradient(0deg, transparent 0%, #000 30%); mask: linear-gradient(0deg, transparent 0%, #000 30%); }
   .hm-pause { bottom: auto; top: 74px; width: 40px; height: 40px; }
   .hm-shade { background: linear-gradient(180deg, rgba(18, 6, 13, .55) 0%, rgba(18, 6, 13, 0) 22%); }
-  .hero-copy { max-width: none; padding: 0 var(--pad) max(28px, 5svh); }
+  .hero-copy { z-index: 3; display: block; min-height: 0; max-width: none; padding: 0 var(--pad) max(28px, 5svh); }
   .hero-title { margin-bottom: 14px; font-size: clamp(40px, 11.6vw, 54px); }
   .hero-lead { max-width: 34ch; margin-bottom: 22px; font-size: 15px; }
   .hero-cta { gap: 16px; }
@@ -899,7 +913,6 @@ body { background: #12060D; color: var(--on-night); }
 .film-head { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: end; gap: 26px clamp(40px, 6vw, 100px); }
 .film .film-pin { height: clamp(480px, 74vh, 740px); overflow: hidden; border-radius: 28px; isolation: isolate; background: #12060D; box-shadow: 0 0 0 1px rgba(250, 216, 226, .1), 0 60px 120px -60px rgba(0, 0, 0, .9); }
 
-.hm-cv { background: #12060D; }
 
 
 /* ======================= v13: o fluxo do Horélia Negócios, como um filme curto ======================= */
