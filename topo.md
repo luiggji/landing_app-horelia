@@ -6,23 +6,27 @@ fecham, se abrem e encaram quem chegou. É nesse olhar que o título volta e o t
 ## Como funciona
 
 - **No computador, a rolagem conduz a cena**, igual na ida e na volta. O topo fica parado na tela por
-  4 alturas de tela: 92% são a cena, o resto é a pausa no olhar, que escurece de leve antes de a
-  página seguir.
-- A cena é uma sequência de **351 fotos** (uma por quadro do clipe, 25 por segundo, JPEG de
-  1600 × 900) desenhadas numa tela (`canvas`). Procurar um ponto num vídeo trava; abrir uma foto, não.
-- Cada foto guarda um recorte do clipe um pouco maior do que a câmera vê. A **câmera anda dentro
-  dele** a cada quadro da página, por isso o movimento é liso até entre duas fotos.
+  algumas alturas de tela (`SCREENS`); o fim é uma pausa no olhar, que escurece antes de a página seguir.
+- São **três planos**: a luz do fundo, o título e ela, recortada do fundo do estúdio. Por isso o título
+  passa por trás dela quando a câmera se aproxima e volta por trás do rosto no fim. O mouse move cada
+  plano numa medida diferente, e é isso que dá distância.
+- A figura é um **vídeo em pedaços**, aberto quadro a quadro pelo navegador (WebCodecs) e desenhado pela
+  placa de vídeo (WebGL). Cada quadro tem 2048 × 1080 de cor e, embaixo, o recorte.
+- O vídeo tem um quadro inteiro a cada quatro, então qualquer ponto abre depressa, na ida ou na volta. Vai
+  em seis faixas, sem CABAC e sem filtro de blocos: pesa uns 20% a mais e abre bem mais rápido.
+- Entre dois quadros, os dois se fundem já alinhados pelo movimento da imagem: o andar é liso até entre
+  um quadro e outro.
+- **Quando a rolagem corre** mais do que o aparelho consegue abrir, só os quadros inteiros são abertos. Num
+  aparelho sobrecarregado, a cena anda numa tela menor e volta à nitidez inteira ao parar.
 - Uma mola sem balanço segue a rolagem: a cena ganha e perde velocidade aos poucos.
-- Com a página parada no começo ou no fim, a cena **continua viva**: o tempo do clipe vai e volta
-  meio segundo, bem devagar.
-- As fotos somam cerca de 19 MB e chegam aos poucos, depois da página: a cena já roda com o primeiro
-  pacote (menos de 2 MB). Numa **rede lenta**, só vem uma foto a cada duas, metade do peso.
-- Um grão de película quase invisível (`grao.png`) desfaz os degraus do degradê do fundo.
-- As sombras existem por causa do texto: saem com o título (4% a 18% da cena) e voltam com ele
-  (83% a 96%).
-- **No celular** a cena toca sozinha, da abertura ao olhar e de volta, sem emenda, com um botão que
-  pausa. É um vídeo 3:4 (AV1, ou H.264 para os aparelhos sem AV1).
-- Quem pede **menos movimento** vê a imagem parada do olhar. Quem economiza dados vê só a abertura.
+- Parada no começo ou no fim, a cena respira por meio minuto e depois descansa.
+- São 14 MB, que chegam aos poucos, depois da página: a cena já roda com o primeiro pacote (1,4 MB). Numa
+  **rede lenta**, vêm só os quadros inteiros.
+- Numa janela baixa e larga, a abertura se alinha pelo alto, para o ombro não cobrir o título.
+- **No celular** a cena toca sozinha, da abertura ao olhar e de volta, com um botão que pausa. É um
+  vídeo 3:4 de 864 × 1152 (AV1, ou H.264 para os aparelhos sem AV1).
+- Navegador sem WebCodecs ou WebGL 2 e quem economiza dados veem a imagem parada da abertura. Quem pede
+  **menos movimento** vê a do olhar.
 
 Tudo isso está em `initHero` e `heroLoop`, no `site.js`.
 
@@ -30,10 +34,10 @@ Tudo isso está em `initHero` e `heroLoop`, no `site.js`.
 
 | Caminho | O que é |
 |---|---|
-| `assets/topo/cena/cena.json` | a câmera, o recorte de cada foto e o índice dos pacotes |
-| `assets/topo/cena/p*.bin` | as fotos em pacotes: primeiro a abertura, depois a cena inteira com uma foto a cada 8, e os seguintes preenchem os vãos |
+| `assets/topo/cena/cena.json` | a câmera, o movimento de cada quadro e o índice dos pacotes |
+| `assets/topo/cena/p*.bin` | o vídeo em pacotes: primeiro as pontas, depois a cena inteira espaçada, e os seguintes preenchem os vãos |
 | `assets/topo/cena-movel*.mp4` | a cena do celular |
-| `assets/topo/topo-abertura*.webp`, `topo-olhar*.webp` | as imagens paradas |
+| `assets/topo/topo-abertura*.webp`, `topo-olhar*.webp` | as imagens paradas; no computador, com o fundo transparente |
 | `ferramentas/topo.py` | gera tudo isso a partir do clipe original |
 
 A posição da câmera em cada ponto da rolagem mora em `CAMERA`, no `ferramentas/topo.py`; o site a lê
@@ -48,7 +52,7 @@ Clipe do Pexels, vídeo 6652324 (https://www.pexels.com/video/6652324/), 4096 ×
 A licença do Pexels permite uso comercial e edição, sem crédito obrigatório. Ela **não permite** dar a
 entender que a pessoa do vídeo recomenda o produto: nada de depoimento, nome ou frase ao lado dela.
 
-O tratamento é só de cor e luz: o fundo azul do estúdio virou um foco framboesa que escurece até a
+O tratamento é só de cor e luz: o fundo azul do estúdio saiu e deu lugar a um foco framboesa que escurece até a
 ameixa, a beirada da pele recebe essa mesma luz e a pele esquentou um pouco. O rosto não foi
 redesenhado.
 

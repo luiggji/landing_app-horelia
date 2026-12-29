@@ -20,7 +20,7 @@ carrega a cena do topo.
 |---|---|
 | `index.html`, `site.css`, `site.js` | a página |
 | `vendor/` | GSAP 3 com ScrollTrigger, Lenis (rolagem suave) e o gerador de QR code |
-| `assets/topo/` | a cena do topo: fotos em pacotes, vídeo do celular e imagens paradas |
+| `assets/topo/` | a cena do topo: vídeo em pacotes, vídeo do celular e imagens paradas |
 | `assets/mundos/`, `assets/telas/`, `assets/equipe/` | fotos dos tipos de negócio, telas reais do app e fotos da equipe de exemplo |
 | `topo.md` | como a cena do topo funciona, de onde vêm as imagens e as licenças |
 | `ferramentas/topo.py` | gera a cena do topo a partir do clipe original |
