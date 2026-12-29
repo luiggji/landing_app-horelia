@@ -1,4 +1,5 @@
-# Material bruto do vídeo do topo (clipes do Kling, quadros e testes): fica só na máquina do dono.
+# O clipe original e os quadros de trabalho da cena do topo ficam fora do reposit�rio.
 video/
-# Versão antiga do topo, conduzida por vídeo; a página atual usa os quadros de assets/topo/voo/.
-assets/topo/topo-rolagem.mp4
+__pycache__/
+.DS_Store
+Thumbs.db
