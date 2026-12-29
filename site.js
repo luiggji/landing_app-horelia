@@ -17,7 +17,6 @@
   // As lojas ainda não têm link: quando tiverem, o botão leva direto para baixar.
   const STORE_URLS = { ios: '', android: '' };
   const DOWNLOAD_URL = 'https://horelia.com.br/baixar';
-  const KIT = '../../kit/fotos/';
 
   if (G && ST) G.registerPlugin(ST);
 
@@ -256,8 +255,8 @@
   }
 
 
-  /* ---------- início: o voo pelos ambientes. No computador, a rolagem conduz a câmera,
-     com inércia, como um drone que atravessa a casa; no celular, o voo toca sozinho em laço ---------- */
+  /* ---------- início: uma cena só, sem corte. A câmera sobe do ombro ao rosto, os olhos se abrem e encaram
+     quem chegou. No computador, a rolagem conduz a cena, igual na ida e na volta; no celular, ela toca sozinha ---------- */
   function initHero() {
     const hero = $('.hero');
     if (!hero) return;
@@ -268,102 +267,128 @@
     const video = $('.hm-video', hero);
     const btn = $('.hm-pause', hero);
     const side = $('.hm-side', hero);
+    const shade = $('.hm-shade', hero);
+    const fade = $('.hm-end', hero);
     const lines = $$('.lni', hero);
-    // quem pede menos movimento fica com a foto parada do salão
+    // quem pede menos movimento fica com a imagem parada do olhar
     if (!anim || !video) return;
     G.fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.09, delay: 0.2 });
     G.fromTo($$('.hero-lead, .hero-cta', hero), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1, delay: 0.65, clearProps: 'transform' });
-    G.fromTo(media, { opacity: 0 }, { opacity: 1, duration: 2.2, ease: 'power2.out' });
-    if (canHover) {
-      const qx = G.quickTo(reel, 'x', { duration: 1.8, ease: 'power3' });
-      const qy = G.quickTo(reel, 'y', { duration: 1.8, ease: 'power3' });
-      hero.addEventListener('pointermove', (e) => { qx((e.clientX / innerWidth - 0.5) * -14); qy((e.clientY / innerHeight - 0.5) * -9); });
-      hero.addEventListener('pointerleave', () => { qx(0); qy(0); });
-    }
+    G.fromTo(media, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'power2.out' });
     const afterLoad = (fn) => {
       if (document.readyState === 'complete') setTimeout(fn, 200);
       else addEventListener('load', () => setTimeout(fn, 200), { once: true });
     };
-    const small = matchMedia('(max-width: 900px)').matches;
-    if (small || !window.fetch || !window.URL || !URL.createObjectURL) { heroLoop(hero, video, btn, copy, afterLoad); return; }
+    // quem economiza dados fica com a imagem de abertura
+    if (navigator.connection && navigator.connection.saveData) return;
+    if (mqMobile.matches) { heroLoop(hero, video, btn, copy, afterLoad); return; }
 
     hero.classList.add('is-scrub');
-    // o voo inteiro: sai do salão, passa pelo esmalte, pelos pincéis e pelas velas e volta ao salão.
-    // Cada ambiente pede mais rolagem (a câmera respira ali); cada passagem, menos (o mergulho é rápido)
-    const FPS = 12; const N = 480;
-    const DUR = (N - 1) / FPS;
-    const SEG = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ a: k * 5, b: Math.min(DUR, k * 5 + 5), w: k % 2 ? 0.78 : 1.3 }));
-    const TOT = SEG.reduce((s, g) => s + g.w, 0);
-    // o voo ocupa 86% da rolagem; o resto é a pausa no salão, com o título de volta: o filme termina inteiro
-    // antes de a página seguir, e a imagem escurece até virar o fundo da seção de baixo
-    const FLY = 0.86;
-    const timeAt = (p) => {
-      let left = clamp(p / FLY, 0, 1) * TOT;
-      for (let k = 0; k < SEG.length; k += 1) {
-        const g = SEG[k];
-        if (left <= g.w) return g.a + (left / g.w) * (g.b - g.a);
-        left -= g.w;
-      }
-      return DUR;
-    };
-    const win = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
-    let prog = 0; let live = true; let lastT = ''; let back = false;
+    if (canHover) {
+      const qx = G.quickTo(reel, 'x', { duration: 1.8, ease: 'power3' });
+      const qy = G.quickTo(reel, 'y', { duration: 1.8, ease: 'power3' });
+      hero.addEventListener('pointermove', (e) => { qx((e.clientX / innerWidth - 0.5) * -18); qy((e.clientY / innerHeight - 0.5) * -11); });
+      hero.addEventListener('pointerleave', () => { qx(0); qy(0); });
+    }
+
+    const SCREENS = 4; // quantas alturas de tela a cena dura
+    const FLY = 0.92; // a cena ocupa 92% da rolagem; o resto é a pausa no olhar
+    const OUT = [0.04, 0.18]; const BACK = [0.83, 0.96]; // quando o título sai e quando volta
+    const smooth = (x) => x * x * (3 - 2 * x);
+    const win = (v, [a, b]) => clamp((v - a) / (b - a), 0, 1);
+    let prog = 0; let live = true;
     ST.create({
-      trigger: hero, start: 'top top', end: () => `+=${Math.round(innerHeight * 4.1)}`,
+      trigger: hero, start: 'top top', end: () => `+=${Math.round(innerHeight * SCREENS)}`,
       pin: true, pinSpacing: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
       onUpdate: (self) => { prog = self.progress; },
     });
-    new IntersectionObserver(([e]) => { live = e.isIntersecting; }).observe(hero);
 
-    // o título sai quando o voo começa e volta, linha por linha, quando o voo chega de novo ao salão
-    // (ou quando a imagem se funde na cena do salão, no começo e no fim da rolagem)
-    const paint = (t, m0, m1) => {
-      const k = `${t.toFixed(3)}|${m0.toFixed(3)}|${m1.toFixed(3)}`;
-      if (k === lastT) return;
-      lastT = k;
-      const out = win(t, 0.12, 2.2); const ret = Math.max(win(t, 37.4, 39.4), m1);
-      const vis = Math.max(clamp(1 - out + ret, 0, 1), m0);
+    // o título sai quando a cena começa e volta, linha por linha, quando ela encara a câmera;
+    // as sombras existem por causa do texto, então saem e voltam com ele
+    let painted = ''; let back = false;
+    const paint = (u) => {
+      const ret = smooth(win(u, BACK));
+      const vis = clamp(1 - smooth(win(u, OUT)) + ret, 0, 1);
+      const end = win(prog, [FLY + 0.03, 1]);
+      const k = `${vis.toFixed(3)}|${end.toFixed(3)}`;
+      if (k === painted) return;
+      painted = k;
       copy.style.opacity = vis.toFixed(3);
-      copy.style.transform = `translate3d(0, ${((1 - vis) * (t > 20 ? 26 : -40)).toFixed(1)}px, 0)`;
       copy.style.visibility = vis < 0.01 ? 'hidden' : 'visible';
-      side.style.opacity = (0.3 + vis * 0.7).toFixed(3);
+      copy.style.transform = `translate3d(0, ${((1 - vis) * (u > 0.5 ? 26 : -40)).toFixed(1)}px, 0)`;
+      side.style.opacity = (0.06 + vis * 0.94).toFixed(3);
+      shade.style.opacity = (0.25 + vis * 0.75).toFixed(3);
+      fade.style.opacity = end.toFixed(3);
       if (ret > 0.02 && !back) { back = true; G.fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 1.4, ease: 'expo.out', stagger: 0.1, overwrite: true }); }
       if (ret === 0 && back) { back = false; G.set(lines, { yPercent: 0, overwrite: true }); }
     };
 
-    // O filme é uma sequência de fotos (12 por segundo) desenhadas numa tela. Qualquer instante aparece na
-    // hora, sem esperar o vídeo procurar o quadro, e entre duas fotos a de trás se funde na da frente.
-    // Só ficam abertas na memória as fotos em volta da câmera, mais à frente no sentido do voo, e as duas
-    // cenas do salão (a primeira e a última), que estão sempre prontas.
+    // A cena é uma sequência de fotos desenhadas numa tela: qualquer instante aparece na hora, para a frente ou
+    // para trás. Cada foto guarda um recorte do clipe, e a câmera anda dentro dele a cada quadro da página: por isso
+    // o movimento continua liso mesmo entre duas fotos.
     const cv = document.createElement('canvas');
-    cv.className = 'hm-video hm-cv'; cv.width = 1280; cv.height = 720; cv.setAttribute('aria-hidden', 'true');
+    cv.className = 'hm-video hm-cv'; cv.setAttribute('aria-hidden', 'true');
     video.replaceWith(cv);
     const g = cv.getContext('2d', { alpha: false });
-    const blobs = new Array(N); const bmp = new Map(); const busy = new Set(); const bad = new Set();
-    const LASTF = N - 1;
-    let inflight = 0; let shown = ''; let ready = false; let aim = [0, 1, 0];
+    let shown = '';
+    const fit = () => {
+      const w = clamp(Math.round((Math.max(innerWidth, (innerHeight * 16) / 9) * (devicePixelRatio || 1)) / 160) * 160, 1280, 1920);
+      if (cv.width === w) return;
+      cv.width = w; cv.height = (w * 9) / 16; g.imageSmoothingQuality = 'high'; shown = '';
+    };
+    fit();
+    addEventListener('resize', fit);
+
+    // curva sem solavanco que passa por todos os pontos da câmera e nunca volta para trás sem motivo
+    const curve = (xs, ys) => {
+      const n = xs.length; const d = []; const m = [];
+      for (let i = 0; i < n - 1; i += 1) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+      for (let i = 0; i < n; i += 1) m.push(i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
+      return (x) => {
+        let i = 0;
+        while (i < n - 2 && x > xs[i + 1]) i += 1;
+        const h = xs[i + 1] - xs[i]; const u = clamp((x - xs[i]) / h, 0, 1); const a = u * u; const b = a * u;
+        return (2 * b - 3 * a + 1) * ys[i] + (b - 2 * a + u) * h * m[i] + (3 * a - 2 * b) * ys[i + 1] + (b - a) * h * m[i + 1];
+      };
+    };
+    let scene = null; let timeAt; let camX; let camY; let camZ; let LAST = 0;
+    const open = (idx) => {
+      const us = idx.camera.map((k) => k[0]);
+      [timeAt, camX, camY, camZ] = [1, 2, 3, 4].map((n) => curve(us, idx.camera.map((k) => k[n])));
+      LAST = idx.fotos.length - 1; scene = idx;
+    };
+    // o que a câmera vê no ponto u, em frações do clipe
+    const view = (u) => {
+      const z = camZ(u); const w = 1 / z; const h = (0.5625 * scene.prop) / z;
+      return { x: camX(u) - w / 2, y: clamp(camY(u) - h / 2, 0, 1 - h), w, h };
+    };
+
+    // só ficam abertas na memória as fotos em volta do ponto atual, mais à frente no sentido da rolagem,
+    // e a primeira e a última, que estão sempre prontas
+    const blobs = []; const bmp = new Map(); const busy = new Set(); const bad = new Set();
+    let aim = [0, 1, 0]; let ready = false;
     // cada foto aberta já pede a próxima: a fila não depende do ritmo da página
     const decode = (i) => {
-      busy.add(i); inflight += 1;
+      busy.add(i);
       // uma foto que não abre fica de fora (nunca é tentada de novo); a próxima é pedida no quadro seguinte
       createImageBitmap(blobs[i])
         .then((bm) => { if (bmp.has(i)) bm.close(); else bmp.set(i, bm); }, () => { bad.add(i); })
-        .finally(() => { busy.delete(i); inflight -= 1; requestAnimationFrame(() => { if (live) pump(...aim); }); });
+        .finally(() => { busy.delete(i); requestAnimationFrame(() => { if (live) pump(...aim); }); });
     };
-    const KEEP = 34;
+    const KEEP = 28;
     const pump = (f, dir, speed) => {
       aim = [f, dir, speed];
-      // voando depressa, abre uma foto a cada duas: na pressa a diferença não se vê
-      const step = clamp(Math.ceil((speed * FPS) / 45), 1, 4);
+      // rolando depressa, abre uma foto a cada duas ou mais: na pressa a diferença não se vê
+      const step = clamp(Math.ceil(speed / 60), 1, 6);
       const c = Math.round(f);
-      const order = [0, LASTF, c, c + dir];
-      for (let k = 1; k <= 18; k += 1) order.push(c + dir * k * step);
+      const order = [0, LAST, c, c + dir];
+      for (let k = 2; k <= 14; k += 1) order.push(c + dir * k * step);
       for (let k = 1; k <= 4; k += 1) order.push(c - dir * k);
-      for (let n = 0; n < order.length && inflight < 6; n += 1) {
+      for (let n = 0; n < order.length && busy.size < 5; n += 1) {
         const i = order[n];
-        if (i >= 0 && i < N && blobs[i] && !bmp.has(i) && !busy.has(i) && !bad.has(i)) decode(i);
+        if (i >= 0 && i <= LAST && blobs[i] && !bmp.has(i) && !busy.has(i) && !bad.has(i)) decode(i);
       }
-      // uma foto que acabou de ser pedida nunca é fechada: sem isso, a fila abria e fechava as mesmas fotos sem parar
+      // uma foto que acabou de ser pedida nunca é fechada: sem isso, a fila abriria e fecharia as mesmas sem parar
       if (bmp.size > KEEP) {
         const asked = new Set(order);
         [...bmp.keys()].filter((i) => !asked.has(i))
@@ -371,98 +396,91 @@
           .forEach((i) => { bmp.get(i).close(); bmp.delete(i); });
       }
     };
-    const near = (f) => {
-      const c = Math.round(f);
-      for (let k = 0; k <= 24; k += 1) { if (bmp.has(c - k)) return c - k; if (bmp.has(c + k)) return c + k; }
+    const near = (c) => {
+      for (let k = 0; k <= LAST; k += 1) { if (bmp.has(c - k)) return c - k; if (bmp.has(c + k)) return c + k; }
       return -1;
     };
-    const layer = (i, al) => { g.globalAlpha = al; g.drawImage(bmp.get(i), 0, 0); };
-    const draw = (t, m0, m1) => {
-      const f = clamp(t * FPS, 0, LASTF);
-      const i = Math.floor(f); const fr = f - i;
-      let a = i; let b = -1; let al = 0;
-      if (bmp.has(i) && fr > 0.04 && bmp.has(i + 1)) { b = i + 1; al = fr; }
-      else if (!bmp.has(i)) a = near(f);
-      const e0 = bmp.has(0) && m0 > 0.004 ? m0 : 0;
-      const e1 = bmp.has(LASTF) && m1 > 0.004 ? m1 : 0;
-      if (a < 0 && e0 < 1 && e1 < 1) return;
-      const key = `${a}|${b}|${al.toFixed(2)}|${e0.toFixed(2)}|${e1.toFixed(2)}`;
+    const layer = (i, v, al) => {
+      const [, x, y, w, h] = scene.fotos[i]; const b = bmp.get(i);
+      const vw = Math.min(v.w, w); const vh = Math.min(v.h, h);
+      g.globalAlpha = al;
+      g.drawImage(b, ((clamp(v.x, x, x + w - vw) - x) / w) * b.width, ((clamp(v.y, y, y + h - vh) - y) / h) * b.height,
+        (vw / w) * b.width, (vh / h) * b.height, 0, 0, cv.width, cv.height);
+    };
+    const draw = (u, f) => {
+      const i = Math.min(LAST, Math.floor(f));
+      const a = bmp.has(i) ? i : near(i);
+      if (a < 0) return;
+      // uma foto se funde na seguinte só no meio do caminho entre as duas: sem imagem dupla
+      const mix = a === i && bmp.has(i + 1) ? clamp((f - i - 0.4) / 0.2, 0, 1) : 0;
+      const v = view(u);
+      const key = `${a}|${mix.toFixed(2)}|${v.x.toFixed(5)}|${v.y.toFixed(5)}|${v.w.toFixed(5)}`;
       if (key === shown) return;
       shown = key;
-      if (a >= 0) layer(a, 1);
-      if (b >= 0) layer(b, al);
-      if (e0) layer(0, e0);
-      if (e1) layer(LASTF, e1);
+      if (mix < 0.99) layer(a, v, 1);
+      if (mix > 0.01) layer(i + 1, v, mix);
       g.globalAlpha = 1;
       if (!ready) { ready = true; hero.classList.add('is-playing'); }
     };
 
-    // A câmera anda colada na rolagem (que já tem inércia própria): cada ponto da página é um instante do
-    // filme, e o voo passa por todos os ambientes no ritmo de quem rola, sem atalho. Só não passa de 16 s de
-    // filme por segundo, para um salto (um link do menu, a barra de rolagem) não virar um clarão. Se mesmo
-    // assim a página chegar ao fim do topo com a câmera muito atrás, a imagem se dissolve na cena final do
-    // salão; ao voltar ao topo com a câmera longe do começo, na primeira.
-    const MAXV = 16;
-    let ph = -1; let vel = 0; let jump = null;
-    const cut = (to) => {
-      jump = { to, a: 0 };
-      G.to(jump, { a: 1, duration: 0.75, ease: 'power2.inOut', onComplete: () => { ph = to ? DUR : 0; vel = 0; jump = null; } });
+    // Uma mola sem balanço segue a rolagem: a cena ganha e perde velocidade aos poucos, nos dois sentidos.
+    // Parada numa das pontas, ela continua viva: o tempo do clipe vai e volta bem devagar
+    const W = 9; const SWAY = [0.5, -0.6];
+    let ph = -1; let vel = 0; let life = 0; let clock = 0; let lastF = 0;
+    const target = () => clamp(prog / FLY, 0, 1);
+    const spring = (dt) => {
+      const to = target();
+      if (ph < 0) { ph = to; return; }
+      const e = ph - to; const c = (vel + W * e) * dt; const x = Math.exp(-W * dt);
+      ph = to + (e + c) * x; vel = (vel - W * c) * x;
+      if (Math.abs(ph - to) < 0.0002 && Math.abs(vel) < 0.001) { ph = to; vel = 0; }
     };
-    const fly = (dt) => {
-      const want = timeAt(prog);
-      if (ph < 0) { ph = want; return; }
-      const d = want - ph;
-      const cap = (MAXV * dt) / 1000;
-      const step = clamp(d * (1 - Math.exp(-dt / 90)), -cap, cap);
-      vel = (step * 1000) / Math.max(1, dt);
-      ph = Math.abs(d) < 0.003 ? want : clamp(ph + step, 0, DUR);
+    const breathe = (dt) => {
+      const rest = vel === 0 && (ph === 0 || ph === 1);
+      life += ((rest ? 1 : 0) - life) * (1 - Math.exp(-dt * (rest ? 0.9 : 6)));
+      if (!rest && life < 0.004) { life = 0; clock = 0; return 0; }
+      clock += dt;
+      return SWAY[ph > 0.5 ? 1 : 0] * life * (1 - Math.cos((clock * Math.PI * 2) / 7)) * 0.5;
     };
-    // quem volta ao topo depois de ter saído dele encontra a câmera já no ponto certo
-    new IntersectionObserver(([e]) => { if (e.isIntersecting && ph >= 0) { ph = timeAt(prog); vel = 0; } }).observe(hero);
+    new IntersectionObserver(([e]) => {
+      // quem volta ao topo depois de ter saído dele encontra a câmera já no ponto certo
+      if (e.isIntersecting && !live && ph >= 0) { ph = target(); vel = 0; }
+      live = e.isIntersecting;
+    }).observe(hero);
 
-    // voar depressa aproxima a câmera um pouco; na pausa final a imagem escurece até o fundo
-    // scale é atalho de scaleX e scaleY; o quickTo só aceita uma propriedade de cada vez
-    const pushX = G.quickTo(reel, 'scaleX', { duration: 1.4, ease: 'power3' });
-    const pushY = G.quickTo(reel, 'scaleY', { duration: 1.4, ease: 'power3' });
-    const push = (v) => { pushX(v); pushY(v); };
-    let endV = ''; let lastPush = '';
     let last = performance.now();
     G.ticker.add(() => {
       const now = performance.now();
-      const dt = Math.min(100, now - last); last = now;
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
       if (!live || document.hidden) return;
-      if (!jump) fly(dt);
-      if (!jump && ready) {
-        if (prog >= 0.97 && DUR - ph > 5) cut(LASTF);
-        else if (prog <= 0.004 && ph > 5) cut(0);
-      }
-      const m0 = jump && !jump.to ? jump.a : 0;
-      const m1 = jump && jump.to ? jump.a : 0;
-      pump(ph * FPS, vel < 0 ? -1 : 1, Math.abs(vel));
-      draw(ph, m0, m1);
-      paint(ph, m0, m1);
-      // a aproximação só muda quando a velocidade muda: chamar o quickTo a cada quadro reescreveria o estilo à toa
-      const pv = (1 + Math.min(0.02, Math.max(0, Math.abs(vel) - 2) * 0.0022)).toFixed(4);
-      if (pv !== lastPush) { lastPush = pv; push(+pv); }
-      const e = win(prog, FLY + 0.03, 1).toFixed(3);
-      if (e !== endV) { endV = e; hero.style.setProperty('--end', e); }
+      spring(dt);
+      paint(ph);
+      if (!scene) return;
+      const f = clamp((timeAt(ph) + breathe(dt) - scene.fotos[0][0]) * scene.fps, 0, LAST);
+      pump(f, vel < 0 ? -1 : 1, dt ? Math.abs(f - lastF) / dt : 0);
+      lastF = f;
+      draw(ph, f);
     });
 
-    // As fotos chegam depois da página, em 9 pacotes: primeiro os 4 segundos do começo, depois o voo inteiro
-    // com uma foto a cada 8, e cada pacote seguinte preenche os vãos. Até a primeira chegar, a capa fica no lugar
+    // As fotos chegam depois da página, em pacotes: primeiro a abertura, depois a cena inteira com uma foto a cada 8,
+    // e cada pacote seguinte preenche os vãos. Até a primeira chegar, a imagem de abertura fica no lugar
     afterLoad(async () => {
       try {
-        // a versão no endereço impede que o índice de um pacote antigo, guardado pelo navegador, corte as fotos errado
-        const VV = 'q5';
-        const idx = await (await fetch(`assets/topo/voo/voo.json?v=${VV}`)).json();
-        for (let k = 0; k < idx.p.length; k += 1) {
-          const r = await fetch(`assets/topo/voo/p${k}.bin?v=${VV}`);
+        // a versão no endereço impede que o índice novo se junte a um pacote antigo guardado pelo navegador
+        const V = 'e1';
+        const idx = await (await fetch(`assets/topo/cena/cena.json?v=${V}`)).json();
+        // numa rede lenta, fica com uma foto a cada duas: a câmera continua lisa e a página pesa a metade
+        const slow = navigator.connection && navigator.connection.downlink < 5;
+        const packs = slow ? idx.leve : idx.pacotes.length;
+        for (let k = 0; k < packs; k += 1) {
+          const r = await fetch(`assets/topo/cena/p${k}.bin?v=${V}`);
           if (!r.ok) break;
           const all = await r.blob();
           let o = 0;
-          idx.p[k].f.forEach((i, j) => { const n = idx.p[k].s[j]; blobs[i] = all.slice(o, o + n, 'image/jpeg'); o += n; });
+          idx.pacotes[k].f.forEach((i, j) => { const n = idx.pacotes[k].s[j]; blobs[i] = all.slice(o, o + n, 'image/jpeg'); o += n; });
+          if (!scene) open(idx);
         }
-      } catch (err) { /* a capa continua no lugar */ }
+      } catch (err) { /* a imagem de abertura continua no lugar */ }
     });
   }
 
@@ -503,11 +521,10 @@
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { if (!tw) run(); else if (!hover) tw.resume(); } else if (tw) tw.pause(); }, { threshold: 0.4 }).observe(row);
   }
 
-  // no celular: o voo toca sozinho, em laço, só quando aparece; o botão pausa
+  // no celular: a cena toca sozinha, vai e volta sem emenda, só quando aparece; o botão pausa
   function heroLoop(hero, video, btn, copy, afterLoad) {
-    const small = matchMedia('(max-width: 900px)').matches;
     const av1 = video.canPlayType('video/mp4; codecs="av01.0.05M.08"') === 'probably';
-    const src = `assets/topo/topo${small ? '-movel' : ''}${av1 ? '-av1' : ''}.mp4`;
+    const src = `assets/topo/cena-movel${av1 ? '-av1' : ''}.mp4`;
     video.loop = true;
     let inView = true; let paused = false; let loaded = false;
     const sync = () => {
@@ -2986,10 +3003,10 @@
     ['in', 'Esqueci, era hoje?', '17:02'],
   ];
   const DUO_PROS = {
-    ana: { n: 'Ana Paula', c: '#B63B64', img: 'pro-ana-paula.jpg' },
-    bia: { n: 'Bianca', c: '#2F6B4F', img: 'pro-bianca.jpg' },
-    carol: { n: 'Carol', c: '#8E4A6A', img: 'pro-carol.jpg' },
-    ju: { n: 'Juliana', c: '#8A5A0B', img: 'pro-juliana.jpg' },
+    ana: { n: 'Ana Paula', c: '#B63B64', img: 'ana-paula.webp' },
+    bia: { n: 'Bianca', c: '#2F6B4F', img: 'bianca.webp' },
+    carol: { n: 'Carol', c: '#8E4A6A', img: 'carol.webp' },
+    ju: { n: 'Juliana', c: '#8A5A0B', img: 'juliana.webp' },
   };
   // hora, fim, cliente, serviço, duração, profissional, como chegou
   const DUO_DAY = [
@@ -3015,7 +3032,7 @@
       if (r[0] === 'now') return `<li class="cl-now" aria-hidden="true"><span>${r[1]}</span><i></i></li>`;
       const [t0, t1, who, svc, dur, pk, how, hows] = r;
       const pr = DUO_PROS[pk];
-      return `<li class="cr" style="--pc:${pr.c}"><time><b>${t0}</b><small>${t1}</small></time><span class="cr-who"><b>${who}</b><span>${svc} · ${dur}</span></span><em class="cr-how is-${how}"><svg aria-hidden="true"><use href="#i-${DUO_IC[how]}"/></svg>${hows}</em><span class="cr-pro"><img src="../../kit/fotos/${pr.img}" alt="" width="64" height="64" loading="lazy" decoding="async"><small>${pr.n}</small></span></li>`;
+      return `<li class="cr" style="--pc:${pr.c}"><time><b>${t0}</b><small>${t1}</small></time><span class="cr-who"><b>${who}</b><span>${svc} · ${dur}</span></span><em class="cr-how is-${how}"><svg aria-hidden="true"><use href="#i-${DUO_IC[how]}"/></svg>${hows}</em><span class="cr-pro"><img src="assets/equipe/${pr.img}" alt="" width="64" height="64" loading="lazy" decoding="async"><small>${pr.n}</small></span></li>`;
     }).join('');
     calm.innerHTML = `<div class="cl"><header class="cl-top"><span class="cl-logo" aria-hidden="true">BF</span><span class="cl-salon"><b>Studio Bela Flor</b><small>Sexta, 13 de novembro</small></span><span class="cl-sum"><span><b>6</b> horários</span><span class="is-good"><b>0</b> conflitos</span><span class="is-good"><b>0</b> mensagens para responder</span></span></header><ol class="cl-list">${rows}</ol></div>`;
 

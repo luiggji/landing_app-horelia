@@ -6,6 +6,8 @@
 <title>Horélia: app para agendar salão de beleza, unhas, cílios e mais</title>
 <meta name="description" content="Horélia é o app para encontrar salões e agendar cabelo, unhas, cílios, sobrancelhas e estética em segundos, sem trocar mensagem. Para salões, o Horélia Negócios é a agenda online com lembretes, lista de espera, comanda e caixa, sem comissão.">
 <meta name="theme-color" content="#12060D">
+<link rel="icon" type="image/png" href="assets/icone.png">
+<link rel="apple-touch-icon" href="assets/icone-192.png">
 <link rel="canonical" href="https://horelia.com.br/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -14,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/topo/topo-capa.webp" media="(min-width: 901px)" fetchpriority="high">
-<link rel="preload" as="image" href="assets/topo/topo-capa-movel.webp" media="(max-width: 900px)" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=886548">
+<link rel="preload" as="image" href="assets/topo/topo-abertura.webp" media="(min-width: 901px) and (prefers-reduced-motion: no-preference)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/topo/topo-abertura-movel.webp" media="(max-width: 900px) and (prefers-reduced-motion: no-preference)" fetchpriority="high">
+<link rel="stylesheet" href="site.css?v=e3">
 <script>document.documentElement.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('still');</script>
 <script type="application/ld+json">
 {
@@ -347,7 +349,7 @@
 
 <main id="conteudo">
 
-  <!-- ============ INÍCIO: o voo que sai do salão, passa pelos quatro ambientes e volta ao salão. No computador, a rolagem conduz a câmera; no celular, o voo toca sozinho ============ -->
+  <!-- ============ INÍCIO: uma cena só, sem corte, do ombro ao olhar. No computador, a rolagem conduz a câmera; no celular, a cena toca sozinha ============ -->
   <section class="hero" id="inicio" aria-labelledby="hero-title">
     <nav class="topline" aria-label="Atalhos">
       <a class="topline-brand" href="#inicio" aria-label="Horélia, voltar ao início"><span class="wm"></span></a>
@@ -363,12 +365,16 @@
     <div class="hero-media" aria-hidden="true">
       <div class="hm-reel">
         <picture>
-          <source media="(max-width: 900px)" srcset="assets/topo/topo-capa-movel.webp" width="576" height="720">
-          <img class="hm-poster" src="assets/topo/topo-capa.webp" alt="" width="1280" height="720" fetchpriority="high" decoding="async">
+          <source media="(prefers-reduced-motion: reduce) and (max-width: 900px)" srcset="assets/topo/topo-olhar-movel.webp" width="720" height="960">
+          <source media="(prefers-reduced-motion: reduce)" srcset="assets/topo/topo-olhar.webp" width="1600" height="900">
+          <source media="(max-width: 900px)" srcset="assets/topo/topo-abertura-movel.webp" width="720" height="960">
+          <img class="hm-poster" src="assets/topo/topo-abertura.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
         </picture>
         <video class="hm-video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
       </div>
+      <i class="hm-shade"></i>
       <i class="hm-side"></i>
+      <i class="hm-end"></i>
     </div>
     <button class="hm-pause" type="button" aria-label="Pausar o vídeo" aria-pressed="false" hidden>
       <svg class="hm-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -388,7 +394,7 @@
     </div>
   </section>
 
-  <!-- ============ PARA TODO NEGÓCIO DE BELEZA: o respiro depois do voo ============ -->
+  <!-- ============ PARA TODO NEGÓCIO DE BELEZA: o respiro depois da cena ============ -->
   <section class="niches" aria-labelledby="ni-title">
     <h2 id="ni-title" class="ni-title">Do cabelo à podologia, <em>tudo num app só</em>.</h2>
     <div class="ni-track" data-marquee>
@@ -949,6 +955,6 @@
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="site.js?v=886548"></script>
+<script src="site.js?v=e1"></script>
 </body>
 </html>

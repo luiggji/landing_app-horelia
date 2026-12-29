@@ -1,6 +1,6 @@
-/* Horélia · site, protótipo de design v9.
-   Uma noite só: o voo pelos ambientes conduzido pela rolagem, os pedaços do app, a cidade que acende, o fluxo da agenda e o jardim dos planos.
-   Tokens de docs/design/design-system.md; telas reais do app em ./screens (build_screens.cjs). */
+/* Horélia · a página de entrada.
+   Uma noite só: a cena do olhar conduzida pela rolagem, a agenda do salão, o mês em 3D, o jardim dos planos e a cidade que acende.
+   Cores e fontes seguem o design system do app; as telas reais saem de ./screens (build_screens.cjs). */
 
 :root {
   --off: #F8F5F2;
@@ -673,7 +673,7 @@ body { background: #12060D; color: var(--on-night); }
 }
 
 
-/* ======================= INÍCIO: o voo pelos ambientes ======================= */
+/* ======================= INÍCIO: uma cena só, do ombro ao olhar ======================= */
 .hero { position: relative; z-index: 3; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; overflow: hidden; background: #12060D; }
 .hero::before { content: ''; position: absolute; right: -10%; bottom: -30%; width: 1100px; height: 900px; background: radial-gradient(closest-side, rgba(182, 59, 100, .32), rgba(182, 59, 100, 0)); pointer-events: none; }
 .hero .topline { z-index: 5; }
@@ -683,11 +683,14 @@ body { background: #12060D; color: var(--on-night); }
 .hero .topline-links { color: rgba(248, 237, 239, .82); }
 .hero .topline-cta { color: #F2A9C2; }
 .hero-media { position: absolute; inset: 0 0 2px; z-index: 1; overflow: hidden; }
-.hero-media::after { content: ''; position: absolute; inset: 0; z-index: 9; pointer-events: none; background: linear-gradient(0deg, #12060D 0%, rgba(18, 6, 13, .55) 14%, rgba(18, 6, 13, 0) 34%), linear-gradient(180deg, rgba(18, 6, 13, .6) 0%, rgba(18, 6, 13, 0) 18%); }
-.hm-side { position: absolute; inset: 0; z-index: 8; pointer-events: none; background: linear-gradient(90deg, rgba(18, 6, 13, .86) 0%, rgba(18, 6, 13, .62) 28%, rgba(18, 6, 13, .2) 56%, rgba(18, 6, 13, 0) 76%); }
+.hm-shade { position: absolute; inset: 0; z-index: 7; pointer-events: none; background: linear-gradient(0deg, #12060D 0%, rgba(18, 6, 13, .42) 9%, rgba(18, 6, 13, 0) 24%), linear-gradient(180deg, rgba(18, 6, 13, .5) 0%, rgba(18, 6, 13, 0) 16%); }
+.hm-end { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0; background: linear-gradient(180deg, rgba(18, 6, 13, .1) 0%, rgba(18, 6, 13, .4) 58%, #12060D 100%); }
+.hm-side { position: absolute; inset: 0; z-index: 8; pointer-events: none; background: linear-gradient(90deg, rgba(18, 6, 13, .86) 0%, rgba(18, 6, 13, .62) 26%, rgba(18, 6, 13, .24) 43%, rgba(18, 6, 13, 0) 62%); }
 .hm-reel { position: absolute; inset: -2%; }
+/* um grão de película quase invisível: desfaz os degraus do degradê do fundo */
+.hm-reel::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: url('assets/topo/grao.png'); }
 .hm-poster, .hm-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
-.hm-video { opacity: 0; transition: opacity 1.4s var(--ease); }
+.hm-video { opacity: 0; transition: opacity .9s var(--ease); }
 .hero.is-playing .hm-video { opacity: 1; }
 .hm-pause { position: absolute; right: var(--pad); bottom: clamp(30px, 6vh, 60px); z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 241, 246, .26); border-radius: 50%; background: rgba(18, 6, 13, .32); color: rgba(255, 241, 246, .82); cursor: pointer; transition: border-color .3s, color .3s, background .3s; }
 .hm-pause:hover { border-color: rgba(242, 169, 194, .7); color: #FFF1F5; background: rgba(18, 6, 13, .5); }
@@ -706,7 +709,7 @@ body { background: #12060D; color: var(--on-night); }
 .hero-biz svg { width: 16px; height: 16px; transition: transform .45s var(--ease); }
 .hero-biz:hover svg { transform: translateX(4px); }
 
-/* depois do voo, a faixa dos tipos de negócio é o respiro antes do agendamento */
+/* depois da cena, a faixa dos tipos de negócio é o respiro antes do agendamento */
 .niches { padding-top: clamp(90px, 14vh, 150px); }
 
 /* ======================= O FLUXO: fios, a Horélia e um aviso só ======================= */
@@ -737,15 +740,17 @@ body { background: #12060D; color: var(--on-night); }
 .faq-side .lead { margin-bottom: 0; }
 .faq-group + .faq-group { margin-top: 48px; }
 
-/* ======================= TELAS MENORES (v9) ======================= */
-@media (max-width: 1100px) {
+/* ======================= TELAS MENORES ======================= */
+/* aqui o texto chega mais perto do meio da imagem: a sombra vai junto */
+@media (max-width: 1240px) {
+  .hm-side { background: linear-gradient(90deg, rgba(18, 6, 13, .88) 0%, rgba(18, 6, 13, .74) 34%, rgba(18, 6, 13, .4) 52%, rgba(18, 6, 13, 0) 76%); }
 }
 
 @media (max-width: 900px) {
-  .hero-media { bottom: 24%; -webkit-mask: linear-gradient(0deg, transparent 0%, #000 34%); mask: linear-gradient(0deg, transparent 0%, #000 34%); }
+  .hero-media { bottom: auto; height: min(64svh, 133vw); -webkit-mask: linear-gradient(0deg, transparent 0%, #000 30%); mask: linear-gradient(0deg, transparent 0%, #000 30%); }
   .hm-side { display: none; }
   .hm-pause { bottom: auto; top: 74px; width: 40px; height: 40px; }
-  .hero-media::after { background: linear-gradient(180deg, rgba(18, 6, 13, .55) 0%, rgba(18, 6, 13, 0) 22%); }
+  .hm-shade { background: linear-gradient(180deg, rgba(18, 6, 13, .55) 0%, rgba(18, 6, 13, 0) 22%); }
   .hero-copy { max-width: none; padding: 0 var(--pad) max(28px, 5svh); }
   .hero-title { margin-bottom: 14px; font-size: clamp(40px, 11.6vw, 54px); }
   .hero-lead { max-width: 34ch; margin-bottom: 22px; font-size: 15px; }
@@ -894,9 +899,7 @@ body { background: #12060D; color: var(--on-night); }
 .film-head { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: end; gap: 26px clamp(40px, 6vw, 100px); }
 .film .film-pin { height: clamp(480px, 74vh, 740px); overflow: hidden; border-radius: 28px; isolation: isolate; background: #12060D; box-shadow: 0 0 0 1px rgba(250, 216, 226, .1), 0 60px 120px -60px rgba(0, 0, 0, .9); }
 
-/* ======================= v12: o fim do voo escurece até o fundo ======================= */
 .hm-cv { background: #12060D; }
-.hero.is-scrub .hm-reel::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(18, 6, 13, .2) 0%, rgba(18, 6, 13, .55) 55%, #12060D 100%); opacity: var(--end, 0); }
 
 
 /* ======================= v13: o fluxo do Horélia Negócios, como um filme curto ======================= */
