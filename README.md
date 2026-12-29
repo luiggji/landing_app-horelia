@@ -1,54 +1,53 @@
-# Site da Horélia: protótipo de design
+# Horélia: a página de entrada
 
-Protótipo local da página de entrada da Horélia, feito com o dono para acertar o visual antes de
-qualquer spec. É **uma página só para dois públicos**: a cliente baixa o app; a dona do salão testa
-o Horélia Negócios. Não é o site de produção. Quando o dono aprovar o visual, ele vira spec, plano
-e ADR, e o site de verdade nasce em Next.js (`apps/site`).
+A landing page da Horélia, o app para agendar serviços de beleza. É **uma página só para dois
+públicos**: a cliente baixa o app; a dona do salão testa o Horélia Negócios.
+
+HTML, CSS e JavaScript puros, sem etapa de build: o que está na pasta é o que vai ao ar.
 
 ## Como abrir
 
-Na raiz do repositório:
-
 ```bash
-python -m http.server 5178 --bind 127.0.0.1
+python -m http.server 5180 --bind 127.0.0.1
 ```
 
-Depois abra `http://127.0.0.1:5178/docs/design/fontes/site/index.html`. No app do Claude, a
-configuração `site-prototipo` de `.claude/launch.json` faz o mesmo.
+Depois abra `http://127.0.0.1:5180/`. Precisa de um servidor: abrir o `index.html` direto do disco não
+carrega a cena do topo.
 
 ## Arquivos
 
 | Caminho | O que é |
 |---|---|
-| `index.html`, `site.css`, `site.js` | a página, sem build: HTML, CSS e JavaScript puros |
+| `index.html`, `site.css`, `site.js` | a página |
 | `vendor/` | GSAP 3 com ScrollTrigger, Lenis (rolagem suave) e o gerador de QR code |
-| `assets/topo/voo/` | o voo do topo: 480 quadros JPEG em 9 pacotes (`p0.bin` a `p8.bin`) e o índice `voo.json` |
-| `assets/topo/topo*.mp4`, `topo-capa*.webp` | o laço do topo no celular (AV1 e H.264) e as capas que aparecem antes dele |
-| `assets/mundos/`, `assets/telas/` | fotos dos quatro mundos e telas reais do app usadas na página |
-| `assets/painel/`, `assets/equipe/` | telas do painel do salão e fotos da equipe de exemplo (fora da página atual) |
-| `screens/` e `build_screens.cjs` | o script gera as páginas de `screens/` a partir das telas V2 do app; as imagens de `assets/telas/` e `assets/painel/` são capturas dessas páginas no Chrome sem janela (390 × 844, escala 2) |
-| `video-topo.md` | o roteiro e a receita do vídeo do topo |
+| `assets/topo/` | a cena do topo: fotos em pacotes, vídeo do celular e imagens paradas |
+| `assets/mundos/`, `assets/telas/`, `assets/equipe/` | fotos dos tipos de negócio, telas reais do app e fotos da equipe de exemplo |
+| `topo.md` | como a cena do topo funciona, de onde vêm as imagens e as licenças |
+| `ferramentas/topo.py` | gera a cena do topo a partir do clipe original |
+| `screens/`, `build_screens.cjs` | as páginas de onde saíram as capturas de `assets/telas/`; o script depende do repositório do app |
 
 ## A página, de cima para baixo
 
-1. **Topo:** a rolagem conduz o voo pelos quatro mundos (cabelo, unhas, maquiagem, massagem) e volta ao salão.
+1. **Topo:** uma cena só, do ombro ao olhar, conduzida pela rolagem.
 2. **Nichos:** uma linha que corre com a rolagem.
 3. **Horélia Negócios:** título e a comparação "O mesmo dia, de dois jeitos", que se arrasta.
-4. **Hub:** oito ganhos do salão ligados à central por feixes de luz, num globo parado.
-5. **As perguntas de sempre:** o que a cliente perguntaria por mensagem e a resposta que o app já mostra.
+4. **Hub:** oito ganhos do salão ligados à central.
+5. **O mês em 3D:** o mês do salão, com faltas, equipe e meta.
 6. **Feito para cada negócio:** quatro painéis de foto, um por tipo de negócio.
 7. **Planos:** Botão, Flor, Buquê e Jardim, com flores que crescem conforme a equipe.
 8. **Perguntas frequentes.**
-9. **Mapa:** um filme curto em quatro capítulos que termina na vitrine do salão, com o convite para baixar o app.
+9. **Mapa:** um filme curto que termina na vitrine do salão.
 10. **Baixar:** lojas, QR code e a parede de telas reais. Depois, o rodapé com o nome gigante.
 
 ## Regras de conteúdo
 
-- Preços, limites e condições vêm de `docs/product/planos.md`. Nenhum número, depoimento ou logo inventado.
-- Sem selo de beta e sem nome de cidade: a página é a de lançamento.
-- Toda animação respeita "reduzir movimento": no mapa, cada capítulo vira uma imagem parada.
+- Preços, limites e condições seguem os planos oficiais. Nenhum número, depoimento ou logo inventado.
+- Toda animação respeita "reduzir movimento".
 
-## O que fica fora do git
+## Antes de publicar
 
-`video/` (o material bruto do Kling e os testes, cerca de 65 MB) e `assets/topo/topo-rolagem.mp4`
-(uma versão antiga do topo, sem uso) ficam só na máquina do dono. Ver `.gitignore` desta pasta.
+- [ ] Links das lojas (`STORE_URLS`, no `site.js`)
+- [ ] Destino dos botões "Testar grátis", "Entrar no Negócios" e WhatsApp
+- [ ] Rodapé: termos de uso, privacidade, cookies, excluir conta, ajuda e redes
+- [ ] Imagem de compartilhamento (`og:image`), para o link aparecer bonito no WhatsApp e no Instagram
+- [ ] Domínio definitivo no `canonical` e no QR code (`DOWNLOAD_URL`, no `site.js`)
