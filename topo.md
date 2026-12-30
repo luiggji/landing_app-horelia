@@ -1,15 +1,19 @@
 # A cena do topo
 
-Uma cena só, sem corte. A câmera começa no ombro e no queixo, sobe pela boca até o rosto, os olhos se
-fecham, se abrem e encaram quem chegou. É nesse olhar que o título volta e o topo termina.
+Uma cena só. Ela está de longe, na sombra, com uma faixa de luz nos olhos. A câmera chega perto, os olhos se
+fecham e a luz se recolhe até sobrar só essa faixa. Quando os olhos se abrem, a luz toma o rosto inteiro, a
+câmera se afasta e ela encara quem chegou. É nesse olhar que o título volta e o topo termina.
+
+São dois ensaios do mesmo estúdio, emendados na piscada: no escuro, com os olhos fechados no mesmo lugar, um
+vira o outro sem que se veja o corte.
 
 ## Como funciona
 
 - **No computador, a rolagem conduz a cena**, igual na ida e na volta. O topo fica parado na tela por
   algumas alturas de tela (`SCREENS`); o fim é uma pausa no olhar, que escurece antes de a página seguir.
-- São **três planos**: a luz do fundo, o título e ela, recortada do fundo do estúdio. Por isso o título
-  passa por trás dela quando a câmera se aproxima e volta por trás do rosto no fim. O mouse move cada
-  plano numa medida diferente, e é isso que dá distância.
+- São **três planos**: a luz do fundo, que se recolhe na piscada, o título e ela, recortada do fundo do
+  estúdio. Por isso o título passa por trás dela quando a câmera se aproxima e volta por trás do rosto no
+  fim. O mouse move cada plano numa medida diferente, e é isso que dá distância.
 - A figura é um **vídeo em pedaços**, aberto quadro a quadro pelo navegador (WebCodecs) e desenhado pela
   placa de vídeo (WebGL). Cada quadro tem 2048 × 1080 de cor e, embaixo, o recorte.
 - O vídeo tem um quadro inteiro a cada quatro, então qualquer ponto abre depressa, na ida ou na volta. Vai
@@ -18,11 +22,17 @@ fecham, se abrem e encaram quem chegou. É nesse olhar que o título volta e o t
   um quadro e outro.
 - **Quando a rolagem corre** mais do que o aparelho consegue abrir, só os quadros inteiros são abertos. Num
   aparelho sobrecarregado, a cena anda numa tela menor e volta à nitidez inteira ao parar.
-- Uma mola sem balanço segue a rolagem: a cena ganha e perde velocidade aos poucos.
+- **A cena anda no passo da roda do mouse.** Uma mola sem balanço (`W`) segue a roda direto, e não a rolagem já
+  suavizada: a cena responde junto com a página e ganha e perde velocidade aos poucos.
+- **O passo é parelho.** `PACE` diz onde a cena está a cada vinte avos da rolagem. Os números vêm de medir quanto a
+  imagem muda em cada trecho: cada giro da roda move quase o mesmo tanto, e os olhos se abrem com calma. Se a câmera
+  ou a luz mudarem, meça de novo.
 - Parada no começo ou no fim, a cena respira por meio minuto e depois descansa.
-- São 14 MB, que chegam aos poucos, depois da página: a cena já roda com o primeiro pacote (1,4 MB). Numa
-  **rede lenta**, vêm só os quadros inteiros.
-- Numa janela baixa e larga, a abertura se alinha pelo alto, para o ombro não cobrir o título.
+- São 7,4 MB, que chegam aos poucos, depois da página: a cena já roda com o primeiro pacote (0,5 MB). Primeiro
+  vêm os quadros inteiros; se a **rede for lenta**, medida ali mesmo, o resto não é pedido.
+- Numa janela baixa e larga, a abertura se alinha pelo alto, para a cabeça não ficar atrás do menu.
+- Título, texto e botões são **um bloco só, no mesmo lugar** no começo e no fim. No meio, a cena fica sozinha.
+- Cada quadro guarda só a **janela** que a câmera vê naquele ponto, então a imagem é nítida de longe e de perto.
 - **No celular** a cena toca sozinha, da abertura ao olhar e de volta, com um botão que pausa. É um
   vídeo 3:4 de 864 × 1152 (AV1, ou H.264 para os aparelhos sem AV1).
 - Navegador sem WebCodecs ou WebGL 2 e quem economiza dados veem a imagem parada da abertura. Quem pede
@@ -34,27 +44,45 @@ Tudo isso está em `initHero` e `heroLoop`, no `site.js`.
 
 | Caminho | O que é |
 |---|---|
-| `assets/topo/cena/cena.json` | a câmera, o movimento de cada quadro e o índice dos pacotes |
+| `assets/topo/cena/cena.json` | a câmera, a luz, o que cada quadro guarda e o índice dos pacotes |
 | `assets/topo/cena/p*.bin` | o vídeo em pacotes: primeiro as pontas, depois a cena inteira espaçada, e os seguintes preenchem os vãos |
 | `assets/topo/cena-movel*.mp4` | a cena do celular |
 | `assets/topo/topo-abertura*.webp`, `topo-olhar*.webp` | as imagens paradas; no computador, com o fundo transparente |
-| `ferramentas/topo.py` | gera tudo isso a partir do clipe original |
+| `ferramentas/cena.py` | emenda os dois ensaios e gera tudo isso |
+| `ferramentas/faixa.py`, `topo.py` | recortam cada ensaio do fundo do estúdio |
 
-A posição da câmera em cada ponto da rolagem mora em `CAMERA`, no `ferramentas/topo.py`; o site a lê
+A posição da câmera em cada ponto da rolagem mora em `CAMERA`, e a luz em `LUZ`, no `ferramentas/cena.py`; o site as lê
 do `cena.json`. Ao gerar de novo, troque a versão `V` em `initHero`: sem isso, o navegador pode juntar
 o índice novo com um pacote antigo guardado.
 
+## Para gerar de novo
+
+Precisa de ffmpeg, Python, numpy e Pillow. Os clipes originais e os quadros de trabalho ficam fora do
+repositório (`video/`).
+
+```
+python ferramentas/faixa.py <clipe 6652296> video/faixa          # recorta o primeiro ensaio
+python ferramentas/topo.py quadros <clipe 6652324> video/olhar   # recorta o segundo
+python ferramentas/cena.py quadros video                         # emenda os dois, com a câmera e a luz
+python ferramentas/cena.py cena video assets/topo                # pacotes, índice e imagens paradas
+python ferramentas/cena.py celular video assets/topo             # o vídeo do celular
+```
+
 ## De onde vem a imagem
 
-Clipe do Pexels, vídeo 6652324 (https://www.pexels.com/video/6652324/), 4096 × 2160, 20 s. Usamos de
-0,4 s a 14,4 s. O original (42 MB) não fica no repositório.
+Dois clipes do Pexels, os dois em 4096 × 2160. Os originais não ficam no repositório.
+
+| Parte | Original | Trecho |
+|---|---|---|
+| a faixa de luz | vídeo 6652296 (https://www.pexels.com/video/6652296/) | 0 s a 8 s |
+| o olhar | vídeo 6652324 (https://www.pexels.com/video/6652324/) | 11,7 s a 14,4 s |
 
 A licença do Pexels permite uso comercial e edição, sem crédito obrigatório. Ela **não permite** dar a
 entender que a pessoa do vídeo recomenda o produto: nada de depoimento, nome ou frase ao lado dela.
 
 O tratamento é só de cor e luz: o fundo azul do estúdio saiu e deu lugar a um foco framboesa que escurece até a
-ameixa, a beirada da pele recebe essa mesma luz e a pele esquentou um pouco. O rosto não foi
-redesenhado.
+ameixa, a beirada da pele recebe essa mesma luz, e a sombra se fecha e se abre em volta dos olhos na emenda. O rosto
+não foi redesenhado.
 
 ## Outras fotos da página
 

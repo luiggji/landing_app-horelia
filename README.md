@@ -51,26 +51,27 @@ Abra `http://127.0.0.1:5180/`. Abrir o `index.html` direto do disco não funcion
 
 ## A cena do topo
 
-A câmera começa no ombro, sobe até o rosto e termina no olhar, conduzida pela rolagem, igual na ida e na volta. O
-título passa **por trás** da pessoa, porque a cena tem três planos separados.
+Ela começa de longe, na sombra, com uma faixa de luz nos olhos. A câmera chega perto, os olhos se fecham e, quando se
+abrem, a luz toma o rosto inteiro. A rolagem conduz tudo, no passo da roda do mouse e igual na ida e na volta. O título
+passa **por trás** da pessoa, porque a cena tem três planos separados.
 
 Um vídeo comum engasga quando a rolagem manda no tempo. A saída foi abrir os quadros um a um no próprio navegador:
 
 ```mermaid
 flowchart LR
-  C["Clipe original 4K"] --> F["ferramentas/topo.py<br/>recorta e trata"]
-  F --> P["Vídeo em pacotes<br/>14 MB, em 11 partes"]
+  C["Dois clipes originais"] --> F["ferramentas/<br/>recorta, trata e emenda na piscada"]
+  F --> P["Vídeo em pacotes<br/>7,4 MB, em 7 partes"]
   P --> W["WebCodecs<br/>abre quadro a quadro"]
   W --> G["WebGL 2<br/>desenha figura, luz e título"]
   R["Rolagem"] --> G
 ```
 
-A cena já roda com o primeiro pacote, de 1,4 MB, e ninguém fica sem topo:
+A cena já roda com o primeiro pacote, de 0,5 MB, e ninguém fica sem topo:
 
 | Situação | O que a pessoa vê |
 |---|---|
 | Computador atual | a cena completa, conduzida pela rolagem |
-| Celular | um vídeo curto que toca sozinho, com botão de pausa |
+| Celular | a mesma cena em vídeo, que toca sozinha, com botão de pausa |
 | Navegador sem WebCodecs ou WebGL 2, ou modo de economia de dados | a imagem de abertura |
 | Quem pede menos movimento | a imagem parada do olhar |
 
@@ -78,7 +79,7 @@ Os detalhes, as fontes das imagens e as licenças estão em [`topo.md`](topo.md)
 
 ## A página, de cima para baixo
 
-1. **Topo:** uma cena só, do ombro ao olhar.
+1. **Topo:** uma cena só, da faixa de luz ao olhar.
 2. **Nichos:** uma linha que corre com a rolagem.
 3. **Horélia Negócios:** a comparação "O mesmo dia, de dois jeitos", que se arrasta.
 4. **Hub:** oito ganhos do salão ligados à central.
@@ -98,7 +99,7 @@ Os detalhes, as fontes das imagens e as licenças estão em [`topo.md`](topo.md)
 | `assets/topo/` | a cena do topo: vídeo em pacotes, vídeo do celular e imagens paradas |
 | `assets/mundos/`, `assets/telas/`, `assets/painel/`, `assets/equipe/` | fotos dos tipos de negócio, telas do app e do painel, equipe de exemplo |
 | `topo.md` | como a cena do topo funciona, de onde vêm as imagens e as licenças |
-| `ferramentas/topo.py` | gera a cena do topo a partir do clipe original (usa ffmpeg, NumPy e Pillow) |
+| `ferramentas/` | gera a cena do topo a partir dos clipes originais (usa ffmpeg, NumPy e Pillow) |
 | `screens/`, `build_screens.cjs` | as páginas de onde saíram as capturas de `assets/telas/`; o script depende do repositório do app |
 | `docs/readme/` | as imagens deste README |
 
