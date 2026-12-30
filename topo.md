@@ -2,7 +2,7 @@
 
 Uma cena só. Ela está de longe, na sombra, com uma faixa de luz nos olhos. A câmera chega perto, os olhos se
 fecham e a luz se recolhe até sobrar só essa faixa. Quando os olhos se abrem, a luz toma o rosto inteiro, a
-câmera se afasta e ela encara quem chegou. É nesse olhar que o título volta e o topo termina.
+câmera se afasta e ela encara quem chegou. É nesse olhar que o topo termina.
 
 São dois ensaios do mesmo estúdio, emendados na piscada: no escuro, com os olhos fechados no mesmo lugar, um
 vira o outro sem que se veja o corte.
@@ -11,9 +11,14 @@ vira o outro sem que se veja o corte.
 
 - **No computador, a rolagem conduz a cena**, igual na ida e na volta. O topo fica parado na tela por
   algumas alturas de tela (`SCREENS`); o fim é uma pausa no olhar, que escurece antes de a página seguir.
-- São **três planos**: a luz do fundo, que se recolhe na piscada, o título e ela, recortada do fundo do
-  estúdio. Por isso o título passa por trás dela quando a câmera se aproxima e volta por trás do rosto no
-  fim. O mouse move cada plano numa medida diferente, e é isso que dá distância.
+- São **três planos**: a luz do fundo, que se recolhe na piscada, ela, recortada do fundo do estúdio, e o texto.
+  O mouse move cada plano numa medida diferente, e é isso que dá distância.
+- **O texto aparece a cena inteira**, sempre no mesmo lugar. A câmera foi desenhada para isso: o rosto fica ao lado do
+  título e nunca o cobre. Na piscada, o texto pequeno e os botões baixam um instante, junto com a luz.
+- **O menu fica no escuro, longe do rosto.** Os ensaios cortam o alto da cabeça; ela some na sombra antes dessa linha, e a
+  luz do estúdio cai mais devagar, para não parecer uma tarja.
+- **Onde a cena fica** é o CSS que diz (`--bw`, `--bh` e `--bs`, em `.hero`): uma caixa 16:9 encostada na direita. Em
+  tela estreita ou em pé, ela sobe e o texto desce para o pé da tela.
 - A figura é um **vídeo em pedaços**, aberto quadro a quadro pelo navegador (WebCodecs) e desenhado pela
   placa de vídeo (WebGL). Cada quadro tem 2048 × 1080 de cor e, embaixo, o recorte.
 - O vídeo tem um quadro inteiro a cada quatro, então qualquer ponto abre depressa, na ida ou na volta. Vai
@@ -28,12 +33,10 @@ vira o outro sem que se veja o corte.
   imagem muda em cada trecho: cada giro da roda move quase o mesmo tanto, e os olhos se abrem com calma. Se a câmera
   ou a luz mudarem, meça de novo.
 - Parada no começo ou no fim, a cena respira por meio minuto e depois descansa.
-- São 7,4 MB, que chegam aos poucos, depois da página: a cena já roda com o primeiro pacote (0,5 MB). Primeiro
+- São 7 MB, que chegam aos poucos, depois da página: a cena já roda com o primeiro pacote (0,5 MB). Primeiro
   vêm os quadros inteiros; se a **rede for lenta**, medida ali mesmo, o resto não é pedido.
-- Numa janela baixa e larga, a abertura se alinha pelo alto, para a cabeça não ficar atrás do menu.
-- Título, texto e botões são **um bloco só, no mesmo lugar** no começo e no fim. No meio, a cena fica sozinha.
 - Cada quadro guarda só a **janela** que a câmera vê naquele ponto, então a imagem é nítida de longe e de perto.
-- **No celular** a cena toca sozinha, da abertura ao olhar e de volta, com um botão que pausa. É um
+- **No celular** (até 600 de largura, ou deitado) a cena toca sozinha, da abertura ao olhar e de volta, com um botão que pausa. É um
   vídeo 3:4 de 864 × 1152 (AV1, ou H.264 para os aparelhos sem AV1).
 - Navegador sem WebCodecs ou WebGL 2 e quem economiza dados veem a imagem parada da abertura. Quem pede
   **menos movimento** vê a do olhar.

@@ -52,15 +52,15 @@ Abra `http://127.0.0.1:5180/`. Abrir o `index.html` direto do disco não funcion
 ## A cena do topo
 
 Ela começa de longe, na sombra, com uma faixa de luz nos olhos. A câmera chega perto, os olhos se fecham e, quando se
-abrem, a luz toma o rosto inteiro. A rolagem conduz tudo, no passo da roda do mouse e igual na ida e na volta. O título
-passa **por trás** da pessoa, porque a cena tem três planos separados.
+abrem, a luz toma o rosto inteiro. A rolagem conduz tudo, no passo da roda do mouse e igual na ida e na volta. O texto
+fica legível a cena inteira, porque a câmera foi desenhada para o rosto nunca cobrir o título.
 
 Um vídeo comum engasga quando a rolagem manda no tempo. A saída foi abrir os quadros um a um no próprio navegador:
 
 ```mermaid
 flowchart LR
   C["Dois clipes originais"] --> F["ferramentas/<br/>recorta, trata e emenda na piscada"]
-  F --> P["Vídeo em pacotes<br/>7,4 MB, em 7 partes"]
+  F --> P["Vídeo em pacotes<br/>7 MB, em 7 partes"]
   P --> W["WebCodecs<br/>abre quadro a quadro"]
   W --> G["WebGL 2<br/>desenha figura, luz e título"]
   R["Rolagem"] --> G
