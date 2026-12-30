@@ -255,9 +255,10 @@
   }
 
 
-  /* ---------- início: uma cena só, sem corte. A câmera sobe do ombro ao rosto, os olhos se abrem e encaram
-     quem chegou. No computador, a rolagem conduz a cena, igual na ida e na volta, em três planos: a luz do fundo,
-     o título e ela, que passa na frente dele. No celular, a cena toca sozinha ---------- */
+  /* ---------- início: uma cena só. Ela está na sombra, com uma faixa de luz nos olhos; a câmera chega perto, os olhos
+     se fecham e a luz se recolhe; quando se abrem, a luz toma o rosto inteiro e ela encara quem chegou. No computador, a
+     rolagem conduz a cena, igual na ida e na volta, em três planos: a luz do fundo, o título e ela, que passa na frente
+     dele. No celular, a cena toca sozinha ---------- */
   function initHero() {
     const hero = $('.hero');
     if (!hero) return;
@@ -270,8 +271,10 @@
     const extra = [$('.hero-lead', hero), $('.hero-cta', hero)];
     // quem pede menos movimento fica com a imagem parada do olhar
     if (!anim || !video) return;
-    G.fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.09, delay: 0.2 });
-    G.fromTo(fig, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: 'power2.out' });
+    G.fromTo(lines, { yPercent: 125 }, { yPercent: 0, duration: 1.5, ease: 'expo.out', stagger: 0.09, delay: 0.2 });
+    // primeiro a faixa de luz nos olhos, depois a luz do estúdio atrás dela
+    G.fromTo(fig, { opacity: 0 }, { opacity: 1, duration: 1.4, ease: 'power2.out' });
+    G.fromTo(luz.parentNode, { opacity: 0 }, { opacity: 1, duration: 2.4, delay: 0.45, ease: 'power2.inOut' });
     const afterLoad = (fn) => {
       if (document.readyState === 'complete') setTimeout(fn, 200);
       else addEventListener('load', () => setTimeout(fn, 200), { once: true });
@@ -289,7 +292,7 @@
     cv.className = 'hm-video hm-cv'; cv.setAttribute('aria-hidden', 'true');
     video.replaceWith(cv);
 
-    const SCREENS = 4; // quantas alturas de tela a cena dura
+    const SCREENS = 3.6; // quantas alturas de tela a cena dura
     const FLY = 0.94; // a cena ocupa 94% da rolagem; o resto é a pausa no olhar
     const smooth = (x) => x * x * (3 - 2 * x);
     const win = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -300,19 +303,18 @@
       onUpdate: (self) => { prog = self.progress; },
     });
 
-    // a tela da cena é 16:9 e cobre o topo inteiro; o título desce, na volta, para perto do texto
-    let SW = 0; let SH = 0; let drop = 0; let sink = 0;
+    // a tela da cena é 16:9 e cobre o topo inteiro
+    let SW = 0; let SH = 0; let sink = 0;
     // Aparelho sobrecarregado: por vinte segundos a cena anda numa tela menor e a no máximo trinta quadros por
     // segundo: um ritmo constante se vê mais liso do que um alto aos trancos. Ao parar, volta à nitidez inteira
     let full = 1280; let pace = 16; let tired = 0;
     const size = (w) => { if (cv.width !== w) { cv.width = w; cv.height = (w * 9) / 16; shown = ''; } };
     const measure = () => {
       SW = Math.max(innerWidth, (innerHeight * 16) / 9); SH = (SW * 9) / 16;
-      // janela baixa e larga: na abertura a cena se alinha pelo alto, para o ombro não subir em cima do título
+      // janela baixa e larga: na abertura a cena se alinha pelo alto, para a cabeça não ficar atrás do menu
       sink = Math.max(0, SH - innerHeight) / 2 / SH;
       full = clamp(Math.round((SW * (devicePixelRatio || 1)) / 64) * 64, 1280, 2304);
       size(full);
-      drop = Math.max(0, extra[0].offsetTop - title.offsetTop - title.offsetHeight - 26);
       painted = '';
     };
 
@@ -327,7 +329,7 @@
     // O texto pequeno e os botões ficam na frente de tudo e só esmaecem
     const lead = { in: 0 };
     G.to(lead, { in: 1, duration: 1.3, ease: 'expo.out', delay: 0.65 });
-    const side = $('.hm-side', hero); const fade = $('.hm-end', hero);
+    const fade = $('.hm-end', hero);
     let painted = '';
     const paint = (u) => {
       const k = `${u.toFixed(5)}|${prog.toFixed(4)}|${mx.toFixed(4)}|${my.toFixed(4)}|${lead.in.toFixed(3)}`;
@@ -338,7 +340,7 @@
       const vis = back ? smooth(win(u, 0.76, 0.83)) : 1 - smooth(win(u, 0.13, 0.2));
       title.style.opacity = vis.toFixed(3);
       title.style.visibility = vis < 0.01 ? 'hidden' : 'visible';
-      title.style.transform = `translate3d(${(go * SW * (back ? 0.34 : 0.42) + mx * -14).toFixed(1)}px, ${((back ? drop : 0) + (back ? 0 : go * SH * 0.05) + my * -8).toFixed(1)}px, 0)`;
+      title.style.transform = `translate3d(${(go * SW * (back ? 0.34 : 0.42) + mx * -14).toFixed(1)}px, ${(my * -8).toFixed(1)}px, 0)`;
       title.style.zIndex = back && go < 0.01 ? 6 : ''; // já no lugar, longe do rosto: a sombra do fim não o apaga
       const txt = back ? smooth(win(u, 0.87, 0.985)) : 1 - smooth(win(u, 0.03, 0.15));
       const on = txt * lead.in;
@@ -347,15 +349,15 @@
         el.style.visibility = on < 0.01 ? 'hidden' : 'visible';
         el.style.transform = on > 0.999 ? 'none' : `translate3d(0, ${((1 - lead.in) * 24 + (1 - txt) * (back ? 22 + n * 12 : -22)).toFixed(1)}px, 0)`;
       });
-      side.style.opacity = (back ? 0 : txt).toFixed(3);
       fade.style.opacity = win(prog, FLY + 0.02, 1).toFixed(3);
     };
 
     // curva sem solavanco que passa por todos os pontos da câmera e nunca volta para trás sem motivo
-    const curve = (xs, ys) => {
+    const curve = (xs, ys, loose) => {
       const n = xs.length; const d = []; const m = [];
       for (let i = 0; i < n - 1; i += 1) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
       for (let i = 0; i < n; i += 1) m.push(i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
+      if (loose) { m[0] = d[0]; m[n - 1] = d[n - 2]; } // já sai andando, sem arrancada lenta
       return (x) => {
         let i = 0;
         while (i < n - 2 && x > xs[i + 1]) i += 1;
@@ -363,10 +365,16 @@
         return (2 * b - 3 * a + 1) * ys[i] + (b - 2 * a + u) * h * m[i] + (3 * a - 2 * b) * ys[i + 1] + (b - a) * h * m[i + 1];
       };
     };
-    let scene = null; let timeAt; let camX; let camY; let camZ; let camS; let LAST = 0; let GOP = 4;
+    // O passo: onde a cena está a cada vinte avos da rolagem. Os números vêm de medir quanto a imagem muda em cada trecho,
+    // para um giro da roda mover sempre quase o mesmo tanto: o começo responde na hora e os olhos se abrem com calma
+    const PACE = [0, 0.089, 0.139, 0.199, 0.263, 0.32, 0.365, 0.416, 0.456, 0.485, 0.507, 0.532, 0.573, 0.598, 0.616, 0.644, 0.722, 0.796, 0.859, 0.912, 1];
+    const stride = curve(PACE.map((_, i) => i / (PACE.length - 1)), PACE, true);
+    let scene = null; let timeAt; let camX; let camY; let camZ; let camS; let luzX; let luzY; let luzZ; let luzF; let LAST = 0; let GOP = 4;
     const open = (idx) => {
       const us = idx.camera.map((k) => k[0]);
       [timeAt, camX, camY, camZ, camS] = [1, 2, 3, 4, 5].map((n) => curve(us, idx.camera.map((k) => k[n])));
+      const ls = idx.luz.map((k) => k[0]);
+      [luzX, luzY, luzZ, luzF] = [1, 2, 3, 4].map((n) => curve(ls, idx.luz.map((k) => k[n])));
       LAST = idx.tam.length - 1; GOP = idx.grupo; scene = idx;
     };
     // o que a câmera vê no ponto u, em frações do clipe. Pode passar da beirada: ali já é sombra
@@ -376,12 +384,14 @@
     };
 
     /* A figura é desenhada pela placa de vídeo. Cada quadro do vídeo traz a cor dela e, embaixo, o recorte; o que não é
-       ela fica transparente. Entre dois quadros, os dois se fundem já alinhados pelo movimento da imagem */
+       ela fica transparente. Entre dois quadros, os dois se fundem já alinhados pelo movimento da imagem. Cada quadro guarda
+       só a janela que a câmera vê naquele ponto (jan), então a imagem é nítida de longe e de perto; lim diz onde o ensaio
+       acaba, para ela entrar na sombra antes da beirada */
     const VERT = `#version 300 es
       out vec2 uv; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
     const FRAG = `#version 300 es
       precision highp float;
-      uniform sampler2D Ya, Ua, Va, Yb, Ub, Vb; uniform vec4 view, mov; uniform float mixv, esq, junto; in vec2 uv; out vec4 o;
+      uniform sampler2D Ya, Ua, Va, Yb, Ub, Vb; uniform vec4 view, mov, janA, janB, lim; uniform float mixv, esq, junto; in vec2 uv; out vec4 o;
       const vec3 noite = vec3(.071, .024, .051);
       vec4 pega(sampler2D Y, sampler2D U, sampler2D V, vec2 c) {
         vec2 k = clamp(c, vec2(.0006, .0014), vec2(.9994, .9986));
@@ -395,11 +405,12 @@
       float grao(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
       void main() {
         vec2 c = view.xy + uv * view.zw;
-        vec4 f = pega(Ya, Ua, Va, c - mov.xy);
-        if (mixv > 0.) f = mix(f, pega(Yb, Ub, Vb, c + mov.zw), mixv);
-        f *= smoothstep(0., .05, c.x) * smoothstep(0., .03, 1. - c.x);
-        f.rgb = mix(noite * f.a, f.rgb, smoothstep(0., esq, c.x) * smoothstep(0., .08, 1. - c.x));
-        float v = smoothstep(-.02, .13, c.y) * smoothstep(0., .2, 1. - c.y);
+        vec4 f = pega(Ya, Ua, Va, (c - mov.xy - janA.xy) / janA.zw);
+        if (mixv > 0.) f = mix(f, pega(Yb, Ub, Vb, (c + mov.zw - janB.xy) / janB.zw), mixv);
+        vec2 e = (c - lim.xy) / (lim.zw - lim.xy);
+        f *= smoothstep(0., .05, e.x) * smoothstep(0., .03, 1. - e.x);
+        f.rgb = mix(noite * f.a, f.rgb, smoothstep(0., esq, e.x) * smoothstep(0., .08, 1. - e.x));
+        float v = smoothstep(-.02, .13, e.y) * smoothstep(0., .2, 1. - e.y);
         o = vec4(mix(noite, f.rgb, v) + (grao(gl_FragCoord.xy) - .5) / 255., 1. - (1. - f.a) * v);
       }`;
     let loc = null; let slots = [];
@@ -412,7 +423,7 @@
       gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
       gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray());
-      loc = Object.fromEntries(['Ya', 'Ua', 'Va', 'Yb', 'Ub', 'Vb', 'view', 'mov', 'mixv', 'esq', 'junto'].map((n) => [n, gl.getUniformLocation(p, n)]));
+      loc = Object.fromEntries(['Ya', 'Ua', 'Va', 'Yb', 'Ub', 'Vb', 'view', 'mov', 'janA', 'janB', 'lim', 'mixv', 'esq', 'junto'].map((n) => [n, gl.getUniformLocation(p, n)]));
       ['Ya', 'Ua', 'Va', 'Yb', 'Ub', 'Vb'].forEach((n, k) => gl.uniform1i(loc[n], k));
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       return true;
@@ -503,8 +514,11 @@
       if (!a || (wide && b.i - f < f - a.i)) { a = b; b = null; }
       if (wide) b = null;
       const m = b ? (f - a.i) / (b.i - a.i) : 0;
+      // com poucos quadros abertos, a mistura de dois distantes só aparece em movimento; parada, fica o mais perto, nítido
+      const still = b && b.i - a.i > 1 ? 1 - clamp(Math.abs(vel) * 6, 0, 1) : 0;
+      const mix = m + ((m < 0.5 ? 0 : 1) - m) * still;
       const v = view(u);
-      const key = `${a.i}|${m.toFixed(3)}|${v.x.toFixed(5)}|${v.y.toFixed(5)}|${v.w.toFixed(5)}`;
+      const key = `${a.i}|${m.toFixed(3)}|${mix.toFixed(3)}|${v.x.toFixed(5)}|${v.y.toFixed(5)}|${v.w.toFixed(5)}`;
       if (key === shown) return;
       shown = key;
       const A = scene.mov[a.i]; const B = scene.mov[(b || a).i]; const dx = B[0] - A[0]; const dy = B[1] - A[1];
@@ -512,23 +526,32 @@
       [...a.tex, ...(pair ? [null] : []), ...(b || a).tex].forEach((tx, k) => { if (tx) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, tx); } });
       gl.uniform4f(loc.view, v.x, v.y, v.w, v.h);
       gl.uniform4f(loc.mov, dx * m, dy * m, dx * (1 - m), dy * (1 - m));
-      gl.uniform1f(loc.mixv, m); gl.uniform1f(loc.esq, camS(u)); gl.uniform1f(loc.junto, pair);
+      const la = scene.lim[a.i]; const lb = scene.lim[(b || a).i];
+      gl.uniform4fv(loc.janA, scene.jan[a.i]); gl.uniform4fv(loc.janB, scene.jan[(b || a).i]);
+      gl.uniform4fv(loc.lim, la.map((x, k) => x + (lb[k] - x) * m));
+      gl.uniform1f(loc.mixv, mix); gl.uniform1f(loc.esq, camS(u)); gl.uniform1f(loc.junto, pair);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!ready) { ready = true; hero.classList.add('is-playing'); }
     };
-    // a luz do fundo fica mais longe do que ela: acompanha a câmera, mas anda mais com o mouse
+    // a luz do fundo fica mais longe do que ela e anda mais com o mouse; ela se recolhe quando os olhos se fecham
     const glow = (u) => {
-      const v = view(u);
-      luz.style.transform = `translate3d(${(((0.74 - v.x) / v.w - 0.5) * SW + mx * 46).toFixed(1)}px, ${(((0.42 - v.y) / v.h - 0.5) * SH + my * 30).toFixed(1)}px, 0) scale(${(camZ(u) * 2).toFixed(4)})`;
+      const top = sink * SH * (1 - smooth(win(u, 0.04, 0.3)));
+      luz.style.transform = `translate3d(${((luzX(u) - 0.5) * SW + mx * 40).toFixed(1)}px, ${((luzY(u) - 0.5) * SH + top + my * 26).toFixed(1)}px, 0) scale(${luzZ(u).toFixed(4)})`;
+      luz.style.opacity = luzF(u).toFixed(3);
     };
 
-    // Uma mola sem balanço segue a rolagem: a cena ganha e perde velocidade aos poucos, nos dois sentidos.
+    // Uma mola sem balanço segue a roda do mouse, e não a rolagem já suavizada, para o atraso não contar duas vezes: a cena
+    // anda no passo da página e ganha e perde velocidade aos poucos, nos dois sentidos.
     // Parada numa das pontas, ela continua viva: o tempo do clipe vai e volta bem devagar, só pelos quadros que já
     // estão abertos na memória, e depois de meio minuto descansa: a página parada quase não gasta
-    const W = 10; const SWAY = [0.28, -0.28];
+    const W = 12; const SWAY = [0.28, -0.28];
     let ph = -1; let vel = 0; let life = 0; let clock = 0; let lastF = 0; let rest = false;
     // a ponta vale um pouco antes do fim exato: a rolagem raramente para no zero redondo
-    const target = () => { const p = clamp(prog / FLY, 0, 1); return p < 0.0008 ? 0 : p > 0.9992 ? 1 : p; };
+    const target = () => {
+      const to = lenis ? clamp((lenis.targetScroll - pin.start) / (pin.end - pin.start), 0, 1) : prog;
+      const p = clamp(to / FLY, 0, 1);
+      return p < 0.0008 ? 0 : p > 0.9992 ? 1 : p;
+    };
     const spring = (dt) => {
       const to = target();
       if (ph < 0) { ph = to; return; }
@@ -561,17 +584,18 @@
       const ease = 1 - Math.exp(-dt * 3.2);
       mx += (tx - mx) * ease; my += (ty - my) * ease;
       spring(dt);
-      paint(ph);
+      const u = clamp(stride(ph), 0, 1);
+      paint(u);
       if (!scene) return;
-      glow(ph);
-      const f = clamp((timeAt(ph) + breathe(dt) - scene.inicio) * scene.fps, 0, LAST);
+      glow(u);
+      const f = clamp((timeAt(u) + breathe(dt) - scene.inicio) * scene.fps, 0, LAST);
       pump(f, vel < 0 ? -1 : 1, dt ? Math.abs(f - lastF) / dt : 0);
       lastF = f;
       if (vel !== 0 && tired < now) { pace += (dt * 1000 - pace) * 0.06; if (pace > 32) { tired = now + 20000; pace = 16; } }
       size(tired > now && vel !== 0 ? Math.min(960, full) : full);
       // parada, ela se mexe devagar: metade dos quadros basta e o computador descansa
       rest = vel === 0 && !rest;
-      if (!rest || !shown) draw(ph, f);
+      if (!rest || !shown) draw(u, f);
     };
     G.ticker.add(tick);
 
@@ -587,7 +611,7 @@
     // cada dezesseis, e cada pacote seguinte preenche os vãos. Até a primeira imagem, a de abertura fica no lugar
     afterLoad(async () => {
       // a versão no endereço impede que o índice novo se junte a um pacote antigo guardado pelo navegador
-      const V = 'f2';
+      const V = 'g2';
       try {
         const idx = await (await fetch(`assets/topo/cena/cena.json?v=${V}`)).json();
         // no processador, e não na placa de vídeo: numa máquina carregada, trazer cada quadro de volta da placa prende a página
@@ -605,12 +629,15 @@
         let fails = 0;
         start();
         // numa rede lenta vêm só os quadros inteiros, um a cada quatro: a página pesa menos da metade
-        const slow = navigator.connection && navigator.connection.downlink < 5;
-        const packs = slow ? idx.leve : idx.pacotes.length;
+        // (o navegador só palpita a velocidade; quem decide é a que se mede aqui, nos próprios pacotes)
+        let packs = idx.leve; let bytes = 0; let spent = 0;
         for (let k = 0; k < packs; k += 1) {
+          const from = performance.now();
           const r = await fetch(`assets/topo/cena/p${k}.bin?v=${V}`);
           if (!r.ok) break;
           const all = new Uint8Array(await r.arrayBuffer());
+          bytes += all.length; spent += performance.now() - from;
+          if (k === packs - 1 && (bytes * 8) / spent > 5000) packs = idx.pacotes.length;
           let o = 0;
           idx.pacotes[k].forEach((i) => { data[i] = all.subarray(o, o + idx.tam[i]); o += idx.tam[i]; });
           if (!scene) open(idx);
