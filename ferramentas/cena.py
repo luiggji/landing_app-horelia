@@ -43,19 +43,19 @@ N = len(FILME)
 # [rolagem, instante do filme, centro x, centro y, aproximação, sombra da esquerda]
 q = lambda n: round(n / FPS, 4)
 CAMERA = [
-    [0, 0, 0.195, 0.488, 0.634, 0.02],
-    [0.22, q(58), 0.372, 0.488, 0.704, 0.02],
-    [0.40, q(132), 0.47, 0.445, 0.86, 0.02],
-    [0.48, q(161), 0.463, 0.42, 0.98, 0.02],
-    [0.54, q(N_FECHA), 0.45, 0.415, 1.05, 0.02],
-    [0.58, q(N_ABRE), 0.443, 0.42, 1.07, 0.02],
-    [0.71, q(N_ABRE + 21), 0.42, 0.47, 1.05, 0.04],
-    [1, q(N - 1), 0.283, 0.5, 0.94, 0.05],
+    [0, 0, 0.172, 0.415, 0.62, 0.02],
+    [0.22, q(58), 0.235, 0.33, 0.68, 0.02],
+    [0.4, q(132), 0.343, 0.398, 0.8, 0.02],
+    [0.48, q(161), 0.356, 0.4, 0.89, 0.02],
+    [0.54, q(N_FECHA), 0.346, 0.402, 0.94, 0.02],
+    [0.58, q(N_ABRE), 0.343, 0.401, 0.95, 0.02],
+    [0.71, q(N_ABRE + 21), 0.315, 0.436, 0.93, 0.04],
+    [1, q(N - 1), 0.239, 0.462, 0.87, 0.05],
 ]
 # a luz do estúdio, atrás dela: [rolagem, x e y na tela, tamanho, força]
 LUZ = [
-    [0, 0.81, 0.47, 1.8, 1], [0.22, 0.72, 0.45, 2.0, 1], [0.40, 0.68, 0.42, 2.25, 1], [0.455, 0.68, 0.42, 2.3, 0.97],
-    [0.54, 0.7, 0.42, 2.3, 0.05], [0.58, 0.74, 0.42, 2.3, 0.05], [0.72, 0.82, 0.43, 2.1, 1], [1, 0.925, 0.42, 1.88, 1],
+    [0, 0.84, 0.5, 1.8, 1], [0.22, 0.8, 0.48, 2.0, 1], [0.40, 0.76, 0.46, 2.2, 1], [0.455, 0.75, 0.46, 2.25, 0.97],
+    [0.54, 0.77, 0.46, 2.25, 0.05], [0.58, 0.8, 0.46, 2.25, 0.05], [0.72, 0.87, 0.47, 2.1, 1], [1, 0.93, 0.47, 1.9, 1],
 ]
 MARGEM = 1.08
 REVELA = 1.1  # o olhar um pouco mais claro, a imagem toda por igual
@@ -196,6 +196,9 @@ def compoe(i, u, w=1280, h=720, com_fundo=True, vista=None):
     a = a * suave(0, 0.05, ux) * suave(0, 0.03, 1 - ux)
     c = np.minimum(c, a[..., None])
     c = NOITE * a[..., None] + (c - NOITE * a[..., None]) * (suave(0, esq, ux) * suave(0, 0.08, 1 - ux))[..., None]
+    # o ensaio corta o alto da cabeça: ela some na sombra antes dessa linha, e a luz do estúdio cai bem mais devagar
+    v = suave(0, 0.18, uy) * suave(0, 0.14, 1 - uy)
+    vl = suave(0, 0.4, uy) * suave(-0.02, 0.2, 1 - uy)
     if com_fundo:
         us = [k[0] for k in LUZ]
         lx, ly, tam, forca = (curva(us, [k[n] for k in LUZ])(u) for n in (1, 2, 3, 4))
@@ -207,15 +210,14 @@ def compoe(i, u, w=1280, h=720, com_fundo=True, vista=None):
             tam *= 0.8
         d = np.sqrt((X / (0.45 * tam)) ** 2 + (Y / (0.312 * tam)) ** 2)
         g = np.interp(d, [0, .13, .26, .39, .52, .65, .78, 1], [1, .914, .698, .445, .237, .105, .039, 0]).astype(np.float32) * forca
-        c = c + (NOITE + (FRAM - NOITE) * g[..., None]) * (1 - a[..., None])
-        a = np.ones_like(a)
-    v = suave(-0.02, 0.13, uy) * suave(0, 0.2, 1 - uy)
-    return NOITE * (1 - v[..., None]) + c * v[..., None], 1 - (1 - a) * v
+        luz = NOITE + (FRAM - NOITE) * (g * vl)[..., None]
+        return NOITE * (a * (1 - v))[..., None] + c * v[..., None] + luz * (1 - a[..., None]), np.ones_like(a)
+    return NOITE * (a * (1 - v) + (1 - a) * (1 - vl))[..., None] + c * v[..., None], 1 - (1 - a) * vl
 
 
 # no celular a cena toca sozinha, em pé: [quadro do filme, centro x, centro y, altura vista]
-CAMERA_MOVEL = [[0, 0.515, 0.43, 1.36], [70, 0.51, 0.42, 1.24], [140, 0.475, 0.41, 1.08], [N_FECHA, 0.448, 0.4, 0.98],
-                [N_ABRE, 0.443, 0.41, 0.98], [N_ABRE + 24, 0.435, 0.47, 1.03], [N - 1, 0.405, 0.5, 1.08]]
+CAMERA_MOVEL = [[0, 0.515, 0.346, 1.46], [70, 0.51, 0.275, 1.34], [140, 0.475, 0.378, 1.16], [N_FECHA, 0.448, 0.395, 1.04],
+                [N_ABRE, 0.443, 0.395, 1.04], [N_ABRE + 24, 0.435, 0.434, 1.1], [N - 1, 0.405, 0.451, 1.16]]
 LM, AM = 864, 1152
 
 

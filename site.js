@@ -11,6 +11,8 @@
   const ST = window.ScrollTrigger;
   const anim = !still && !!G && !!ST;
   const mqMobile = matchMedia('(max-width: 900px)');
+  // no celular o topo toca sozinho; daí para cima, a rolagem conduz a cena
+  const mqLoop = matchMedia('(max-width: 600px), (max-width: 900px) and (max-height: 480px)');
   const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const NS = 'http://www.w3.org/2000/svg';
 
@@ -257,8 +259,8 @@
 
   /* ---------- início: uma cena só. Ela está na sombra, com uma faixa de luz nos olhos; a câmera chega perto, os olhos
      se fecham e a luz se recolhe; quando se abrem, a luz toma o rosto inteiro e ela encara quem chegou. No computador, a
-     rolagem conduz a cena, igual na ida e na volta, em três planos: a luz do fundo, o título e ela, que passa na frente
-     dele. No celular, a cena toca sozinha ---------- */
+     rolagem conduz a cena, igual na ida e na volta, em três planos: a luz do fundo, ela e o texto, que fica legível a cena
+     inteira. No celular, a cena toca sozinha ---------- */
   function initHero() {
     const hero = $('.hero');
     if (!hero) return;
@@ -282,7 +284,8 @@
     const rise = () => G.fromTo(extra, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1, delay: 0.65, clearProps: 'transform' });
     // quem economiza dados fica com a imagem de abertura
     if (navigator.connection && navigator.connection.saveData) { rise(); return; }
-    if (mqMobile.matches) { rise(); heroLoop(hero, video, $('.hm-pause', hero), $('.hero-copy', hero), afterLoad); return; }
+    mqLoop.addEventListener('change', () => location.reload()); // o topo do celular e o do computador se montam de jeitos diferentes
+    if (mqLoop.matches) { rise(); heroLoop(hero, video, $('.hm-pause', hero), $('.hero-copy', hero), afterLoad); return; }
 
     const cv = document.createElement('canvas');
     const gl = 'VideoDecoder' in window && cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
@@ -303,16 +306,14 @@
       onUpdate: (self) => { prog = self.progress; },
     });
 
-    // a tela da cena é 16:9 e cobre o topo inteiro
-    let SW = 0; let SH = 0; let sink = 0;
+    // a cena é 16:9; o CSS diz onde ela fica e de que tamanho, para a imagem parada e o vídeo coincidirem
+    let SW = 0; let SH = 0;
     // Aparelho sobrecarregado: por vinte segundos a cena anda numa tela menor e a no máximo trinta quadros por
     // segundo: um ritmo constante se vê mais liso do que um alto aos trancos. Ao parar, volta à nitidez inteira
     let full = 1280; let pace = 16; let tired = 0;
     const size = (w) => { if (cv.width !== w) { cv.width = w; cv.height = (w * 9) / 16; shown = ''; } };
     const measure = () => {
-      SW = Math.max(innerWidth, (innerHeight * 16) / 9); SH = (SW * 9) / 16;
-      // janela baixa e larga: na abertura a cena se alinha pelo alto, para a cabeça não ficar atrás do menu
-      sink = Math.max(0, SH - innerHeight) / 2 / SH;
+      SW = fig.clientWidth; SH = (SW * 9) / 16;
       full = clamp(Math.round((SW * (devicePixelRatio || 1)) / 64) * 64, 1280, 2304);
       size(full);
       painted = '';
@@ -325,8 +326,8 @@
       hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
     }
 
-    // O título sai por trás dela quando a câmera se aproxima e volta por trás do rosto quando ela encara quem chegou.
-    // O texto pequeno e os botões ficam na frente de tudo e só esmaecem
+    // O texto aparece a cena inteira: ela é enquadrada ao lado dele. Quando a luz do estúdio se recolhe, na piscada, o texto
+    // pequeno e os botões baixam um instante junto com ela e voltam quando os olhos se abrem; o título continua aceso
     const lead = { in: 0 };
     G.to(lead, { in: 1, duration: 1.3, ease: 'expo.out', delay: 0.65 });
     const fade = $('.hm-end', hero);
@@ -335,19 +336,11 @@
       const k = `${u.toFixed(5)}|${prog.toFixed(4)}|${mx.toFixed(4)}|${my.toFixed(4)}|${lead.in.toFixed(3)}`;
       if (k === painted) return;
       painted = k;
-      const back = u > 0.5;
-      const go = back ? 1 - smooth(win(u, 0.76, 0.975)) : smooth(win(u, 0.01, 0.21));
-      const vis = back ? smooth(win(u, 0.76, 0.83)) : 1 - smooth(win(u, 0.13, 0.2));
-      title.style.opacity = vis.toFixed(3);
-      title.style.visibility = vis < 0.01 ? 'hidden' : 'visible';
-      title.style.transform = `translate3d(${(go * SW * (back ? 0.34 : 0.42) + mx * -14).toFixed(1)}px, ${(my * -8).toFixed(1)}px, 0)`;
-      title.style.zIndex = back && go < 0.01 ? 6 : ''; // já no lugar, longe do rosto: a sombra do fim não o apaga
-      const txt = back ? smooth(win(u, 0.87, 0.985)) : 1 - smooth(win(u, 0.03, 0.15));
-      const on = txt * lead.in;
-      extra.forEach((el, n) => {
-        el.style.opacity = on.toFixed(3);
-        el.style.visibility = on < 0.01 ? 'hidden' : 'visible';
-        el.style.transform = on > 0.999 ? 'none' : `translate3d(0, ${((1 - lead.in) * 24 + (1 - txt) * (back ? 22 + n * 12 : -22)).toFixed(1)}px, 0)`;
+      title.style.transform = `translate3d(${(mx * -14).toFixed(1)}px, ${(my * -8).toFixed(1)}px, 0)`;
+      const lit = 1 - 0.55 * smooth(win(u, 0.485, 0.53)) * (1 - smooth(win(u, 0.575, 0.615)));
+      extra.forEach((el) => {
+        el.style.opacity = (lit * lead.in).toFixed(3);
+        el.style.transform = lead.in > 0.999 ? 'none' : `translate3d(0, ${((1 - lead.in) * 24).toFixed(1)}px, 0)`;
       });
       fade.style.opacity = win(prog, FLY + 0.02, 1).toFixed(3);
     };
@@ -367,7 +360,7 @@
     };
     // O passo: onde a cena está a cada vinte avos da rolagem. Os números vêm de medir quanto a imagem muda em cada trecho,
     // para um giro da roda mover sempre quase o mesmo tanto: o começo responde na hora e os olhos se abrem com calma
-    const PACE = [0, 0.089, 0.139, 0.199, 0.263, 0.32, 0.365, 0.416, 0.456, 0.485, 0.507, 0.532, 0.573, 0.598, 0.616, 0.644, 0.722, 0.796, 0.859, 0.912, 1];
+    const PACE = [0, 0.146, 0.237, 0.308, 0.352, 0.395, 0.432, 0.461, 0.479, 0.494, 0.508, 0.522, 0.556, 0.589, 0.603, 0.616, 0.631, 0.663, 0.743, 0.851, 1];
     const stride = curve(PACE.map((_, i) => i / (PACE.length - 1)), PACE, true);
     let scene = null; let timeAt; let camX; let camY; let camZ; let camS; let luzX; let luzY; let luzZ; let luzF; let LAST = 0; let GOP = 4;
     const open = (idx) => {
@@ -380,13 +373,14 @@
     // o que a câmera vê no ponto u, em frações do clipe. Pode passar da beirada: ali já é sombra
     const view = (u) => {
       const z = camZ(u); const w = 1 / z; const h = (0.5625 * scene.prop) / z;
-      return { x: camX(u) - w / 2 + mx * 0.011, y: camY(u) - h / 2 - sink * h * (1 - smooth(win(u, 0.04, 0.3))) + my * 0.008, w, h };
+      return { x: camX(u) - w / 2 + mx * 0.011, y: camY(u) - h / 2 + my * 0.008, w, h };
     };
 
     /* A figura é desenhada pela placa de vídeo. Cada quadro do vídeo traz a cor dela e, embaixo, o recorte; o que não é
        ela fica transparente. Entre dois quadros, os dois se fundem já alinhados pelo movimento da imagem. Cada quadro guarda
        só a janela que a câmera vê naquele ponto (jan), então a imagem é nítida de longe e de perto; lim diz onde o ensaio
-       acaba, para ela entrar na sombra antes da beirada */
+       acaba, para ela entrar na sombra antes da beirada. No alto, onde o ensaio corta a cabeça, a luz do estúdio cai mais
+       devagar do que ela, e o menu fica no escuro, longe do rosto */
     const VERT = `#version 300 es
       out vec2 uv; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = vec2(p.x, 1. - p.y); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
     const FRAG = `#version 300 es
@@ -410,8 +404,9 @@
         vec2 e = (c - lim.xy) / (lim.zw - lim.xy);
         f *= smoothstep(0., .05, e.x) * smoothstep(0., .03, 1. - e.x);
         f.rgb = mix(noite * f.a, f.rgb, smoothstep(0., esq, e.x) * smoothstep(0., .08, 1. - e.x));
-        float v = smoothstep(-.02, .13, e.y) * smoothstep(0., .2, 1. - e.y);
-        o = vec4(mix(noite, f.rgb, v) + (grao(gl_FragCoord.xy) - .5) / 255., 1. - (1. - f.a) * v);
+        float v = smoothstep(0., .18, e.y) * smoothstep(0., .14, 1. - e.y);
+        float l = smoothstep(0., .4, e.y) * smoothstep(-.02, .2, 1. - e.y);
+        o = vec4(noite * (f.a * (1. - v) + (1. - f.a) * (1. - l)) + f.rgb * v + (grao(gl_FragCoord.xy) - .5) / 255., 1. - (1. - f.a) * l);
       }`;
     let loc = null; let slots = [];
     const NONE = -1;
@@ -535,8 +530,7 @@
     };
     // a luz do fundo fica mais longe do que ela e anda mais com o mouse; ela se recolhe quando os olhos se fecham
     const glow = (u) => {
-      const top = sink * SH * (1 - smooth(win(u, 0.04, 0.3)));
-      luz.style.transform = `translate3d(${((luzX(u) - 0.5) * SW + mx * 40).toFixed(1)}px, ${((luzY(u) - 0.5) * SH + top + my * 26).toFixed(1)}px, 0) scale(${luzZ(u).toFixed(4)})`;
+      luz.style.transform = `translate3d(${((luzX(u) - 0.5) * SW + mx * 40).toFixed(1)}px, ${((luzY(u) - 0.5) * SH + my * 26).toFixed(1)}px, 0) scale(${luzZ(u).toFixed(4)})`;
       luz.style.opacity = luzF(u).toFixed(3);
     };
 
@@ -602,7 +596,7 @@
     // se o aparelho não abre este vídeo, o topo solta a rolagem e fica com a imagem de abertura
     const giveUp = () => {
       G.ticker.remove(tick); pin.kill(true); hero.classList.remove('is-scrub', 'is-playing');
-      [title, ...extra].forEach((el) => el.removeAttribute('style'));
+      [title, ...extra, luz].forEach((el) => el.removeAttribute('style'));
       ST.refresh();
     };
     cv.addEventListener('webglcontextlost', giveUp);
@@ -611,7 +605,7 @@
     // cada dezesseis, e cada pacote seguinte preenche os vãos. Até a primeira imagem, a de abertura fica no lugar
     afterLoad(async () => {
       // a versão no endereço impede que o índice novo se junte a um pacote antigo guardado pelo navegador
-      const V = 'g2';
+      const V = 'g4';
       try {
         const idx = await (await fetch(`assets/topo/cena/cena.json?v=${V}`)).json();
         // no processador, e não na placa de vídeo: numa máquina carregada, trazer cada quadro de volta da placa prende a página
