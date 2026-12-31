@@ -18,7 +18,7 @@
 
   // As lojas ainda não têm link: quando tiverem, o botão leva direto para baixar.
   const STORE_URLS = { ios: '', android: '' };
-  const DOWNLOAD_URL = 'https://horelia.com.br/baixar';
+  const DOWNLOAD_URL = `${location.origin}/baixar`;   // segue o endereço do site, inclusive quando o domínio mudar
 
   if (G && ST) G.registerPlugin(ST);
 
@@ -3705,7 +3705,7 @@
         G.fromTo($('.sheet-back', sheet), { opacity: 0 }, { opacity: 1, duration: 0.4 });
         G.fromTo($('.sheet-card', sheet), { y: 48, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', clearProps: 'transform' });
       }
-      setTimeout(() => { const f = sheet.querySelector('input:not([hidden]), .btn'); if (f) f.focus(); }, 60);
+      setTimeout(() => { const f = $$('input, .btn', sheet).find((x) => !x.parentElement.closest('[hidden]')); if (f) f.focus(); }, 60);
     };
     const close = () => {
       if (!open) return;
@@ -3728,10 +3728,7 @@
       const lead = e.target.closest('[data-lead]');
       if (lead) {
         e.preventDefault();
-        const sheet = $('#sheet-lead');
-        $('.lead-form', sheet).hidden = false;
-        $('.lead-done', sheet).hidden = true;
-        show(sheet, lead);
+        openLead(lead);
         return;
       }
       if (e.target.closest('[data-close]')) close();
@@ -3745,25 +3742,56 @@
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
-    const form = $('.lead-form');
+    // o teste grátis: a mensagem abre pronta no canal que a Horélia configurou; nada fica guardado no site
+    const sheet = $('#sheet-lead');
+    const form = $('.lead-form', sheet); const sent = $('.lead-done', sheet); const soon = $('.lead-soon', sheet);
+    let contact = null; let plan = '';
+    const channel = () => (contact && contact.whatsapp ? 'whatsapp' : 'email');
+    const ready = window.horeliaContato ? window.horeliaContato.pronto.then((c) => { contact = c; }) : Promise.resolve();
+    const openLead = async (opener) => {
+      await ready;
+      const on = Boolean(contact && (contact.whatsapp || contact.email));
+      plan = opener.dataset.lead || '';
+      $('[data-lead-canal]', form).textContent = channel() === 'whatsapp' ? 'Continuar no WhatsApp' : 'Continuar no e-mail';
+      form.hidden = !on; soon.hidden = on; sent.hidden = true;
+      show(sheet, opener);
+    };
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const ok = $$('input', form).every((i) => i.value.trim().length > 1);
-      $('.form-err', form).hidden = ok;
-      if (!ok) { const first = $$('input', form).find((i) => i.value.trim().length < 2); if (first) first.focus(); return; }
+      const [name, salon] = ['nome', 'salao'].map((n) => form.elements[n]);
+      const bad = [name, salon].find((i) => i.value.trim().length < 2);
+      $('.form-err', form).hidden = !bad;
+      if (bad) { bad.focus(); return; }
+      const text = `Olá! Quero testar o Horélia Negócios por 30 dias${plan ? `, no plano ${plan}` : ''}. Meu nome é ${name.value.trim()} e o meu salão é ${salon.value.trim()}.`;
+      const again = $('[data-lead-link]', sent);
+      again.href = window.horeliaContato.link(contact, channel(), text, 'Teste grátis do Horélia Negócios');
+      if (channel() === 'whatsapp') { again.target = '_blank'; again.rel = 'noopener'; }
+      again.click();
       form.hidden = true;
-      const done = $('.lead-done');
-      done.hidden = false;
-      if (G) G.fromTo(done, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' });
-      $('.btn', done).focus();
+      sent.hidden = false;
+      if (G) G.fromTo(sent, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out' });
+      again.focus();
     });
+  }
+
+  // quem chega por um link com destino (/#planos): as cenas fixas mudam a altura da página, então o lugar é refeito depois delas
+  function arrive() {
+    const id = location.hash;
+    if (id.length < 2) return;
+    let target = null;
+    try { target = document.getElementById(decodeURIComponent(id.slice(1))); } catch (err) { return; }
+    if (!target) return;
+    const go = () => { if (lenis) { lenis.resize(); lenis.scrollTo(target, { immediate: true, force: true }); } else target.scrollIntoView(); };
+    go();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(go));
   }
 
   /* ---------- início ---------- */
   const safe = (fn) => { try { fn(); } catch (err) { console.error(fn.name, err); } };
   [initScroll, initQr, initHero, initFilm, initTitles, initReveals, initHub, initMes, initWorlds, initMarquees, initDuo, initFine, initPlans, initFinal, initFaq, initFoot, initSheets, initSky].forEach(safe);
+  safe(arrive);
   if (ST) {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ST.refresh());
-    addEventListener('load', () => ST.refresh());
+    addEventListener('load', () => { ST.refresh(); arrive(); });
   }
 })();

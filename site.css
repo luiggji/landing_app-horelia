@@ -1713,3 +1713,11 @@ body { background: #12060D; color: var(--on-night); }
 @media (prefers-reduced-motion: reduce) {
   .gm-month-hl, .gm-lens button, .gm-lens span, .gm-g, .gm-week b, .gm-k, .gm-tag-bar i, .gm-pn, .gm-pn.is-on, .gm-pn > *, .gm-delta, .gm-tag, .gm-week s, .gm-share i, .gm-ph, .gm-goal, .gm-rest, .gm-hd, .gm-seg { transition: none; }
 }
+
+/* ---------- contato, ajuda e pedido de teste ---------- */
+.faq .lead a, .faq-a a { color: #FFF4F7; text-underline-offset: 3px; text-decoration-color: rgba(242, 169, 194, .6); }
+.faq .lead a:hover, .faq-a a:hover { text-decoration-color: currentColor; }
+.lead-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.lead-form p.fine { font-size: 13.5px; }
+.lead-close { min-height: 48px; padding: 0; border: 0; background: none; font: 600 15px var(--sans); color: var(--plum); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.lead-soon > p { margin-bottom: 24px; }
