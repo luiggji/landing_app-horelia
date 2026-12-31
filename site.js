@@ -136,7 +136,7 @@
     if (!rec) {
       rec = { list: [], on: true };
       sleepers.set(host, rec);
-      new IntersectionObserver(([e]) => {
+      new IntersectionObserver((es, _, e = es[es.length - 1]) => {
         rec.on = e.isIntersecting;
         rec.list = rec.list.filter((t) => t.progress() < 1 || t.repeat() < 0);
         rec.list.forEach((t) => (rec.on ? t.resume() : t.pause()));
@@ -181,7 +181,7 @@
       run.style.animationDuration = `${run.parentNode.dataset.speed || 70}s`;
       if (i % 2) run.classList.add('is-down');
     });
-    const live = (el) => new IntersectionObserver(([e]) => el.classList.toggle('is-live', e.isIntersecting), { rootMargin: '80px 0px' }).observe(el);
+    const live = (el) => new IntersectionObserver((es, _, e = es[es.length - 1]) => el.classList.toggle('is-live', e.isIntersecting), { rootMargin: '80px 0px' }).observe(el);
     if (track) live(track.closest('section'));
     // a faixa dos nichos anda sozinha e responde à rolagem: rolar acelera, rolar para cima inverte o sentido,
     // e as palavras inclinam um pouco com a velocidade. Com o mouse em cima, ela para devagar.
@@ -560,7 +560,7 @@
       clock += dt;
       return SWAY[ph > 0.5 ? 1 : 0] * life * (1 - Math.cos((clock * Math.PI * 2) / 7)) * 0.5;
     };
-    new IntersectionObserver(([e]) => {
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => {
       // quem volta ao topo depois de ter saído dele encontra a câmera já no ponto certo
       if (e.isIntersecting && !live && ph >= 0) { ph = target(); vel = 0; }
       live = e.isIntersecting;
@@ -674,7 +674,7 @@
     });
     row.addEventListener('pointerenter', () => { hover = true; if (tw) tw.pause(); });
     row.addEventListener('pointerleave', () => { hover = false; if (tw) tw.resume(); });
-    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { if (!tw) run(); else if (!hover) tw.resume(); } else if (tw) tw.pause(); }, { threshold: 0.4 }).observe(row);
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => { seen = e.isIntersecting; if (seen) { if (!tw) run(); else if (!hover) tw.resume(); } else if (tw) tw.pause(); }, { threshold: 0.4 }).observe(row);
   }
 
   // no celular: a cena toca sozinha, vai e volta sem emenda, só quando aparece; o botão pausa
@@ -690,7 +690,7 @@
     };
     video.addEventListener('playing', () => hero.classList.add('is-playing'), { once: true });
     afterLoad(() => { loaded = true; video.src = src; video.load(); sync(); });
-    new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }).observe(hero);
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => { inView = e.isIntersecting; sync(); }).observe(hero);
     document.addEventListener('visibilitychange', sync);
     if (btn) {
       btn.hidden = false;
@@ -1577,7 +1577,7 @@
 
     // só desenha com o mapa na tela (ou quase): o observador avisa logo ao abrir a página, mesmo longe dele
     let inView = false;
-    new IntersectionObserver(([e]) => { inView = e.isIntersecting; sec.classList.toggle('is-live', e.isIntersecting); }, { rootMargin: '120px 0px' }).observe(sec);
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => { inView = e.isIntersecting; sec.classList.toggle('is-live', e.isIntersecting); }, { rootMargin: '120px 0px' }).observe(sec);
     // A história do mapa toca sozinha quando o quadro aparece, como um vídeo curto, sem prender a rolagem:
     // o quadro se abre, a cidade sobe e os salões descem um a um; você aparece; de você saem linhas até cada
     // salão por perto, do mais perto ao mais longe; e o caminho se traça até o salão com horário livre mais
@@ -1623,7 +1623,7 @@
       });
     };
     if (replay) replay.addEventListener('click', () => play());
-    new IntersectionObserver(([e]) => {
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => {
       if (e.isIntersecting && e.intersectionRatio >= 0.2) sec.classList.add('is-open');
       if (e.isIntersecting && e.intersectionRatio >= 0.5) {
         if (!tl) play();
@@ -2183,7 +2183,7 @@
     select(0, true);
     drawScreen(performance.now()); drawBg();
 
-    new IntersectionObserver(([e]) => {
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => {
       live = e.isIntersecting;
       sec.classList.toggle('is-live', e.isIntersecting);
       if (barTw) { if (live && auto && !hold) barTw.resume(); else barTw.pause(); }
@@ -3136,7 +3136,7 @@
     }, '0px 0px -15% 0px');
 
     // só anda e só desenha com a seção na tela
-    new IntersectionObserver(([e]) => {
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => {
       onScreen = e.isIntersecting;
       if (onScreen) { need(); if (cyc && !held) cyc.resume(); } else if (cyc) cyc.pause();
     }, { rootMargin: '60px 0px' }).observe(sec);
@@ -3183,50 +3183,150 @@
     const knob = $('.duo-knob', duo);
     const feed = $('.chat-feed', duo);
     const calm = $('.calm', duo);
-    feed.innerHTML = DUO_CHAT.map(([w, t, h]) => `<p class="cb cb-${w}">${t}<small>${h}</small></p>`).join('');
+    const chat = $('.chat', duo);
+    const note = $('.note', duo);
+    const unread = $('[data-unread]', duo);
+    feed.innerHTML = `<div class="chat-in">${DUO_CHAT.map(([w, t, h]) => `<p class="cb cb-${w}">${t}<small>${h}</small></p>`).join('')}</div>`;
+    const icon = (id) => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
     const rows = DUO_DAY.map((r) => {
       if (r[0] === 'now') return `<li class="cl-now" aria-hidden="true"><span>${r[1]}</span><i></i></li>`;
       const [t0, t1, who, svc, dur, pk, how, hows] = r;
       const pr = DUO_PROS[pk];
-      return `<li class="cr" style="--pc:${pr.c}"><time><b>${t0}</b><small>${t1}</small></time><span class="cr-who"><b>${who}</b><span>${svc} · ${dur}</span></span><em class="cr-how is-${how}"><svg aria-hidden="true"><use href="#i-${DUO_IC[how]}"/></svg>${hows}</em><span class="cr-pro"><img src="assets/equipe/${pr.img}" alt="" width="64" height="64" loading="lazy" decoding="async"><small>${pr.n}</small></span></li>`;
+      const before = how === 'ok' ? `<span class="cr-pre" aria-hidden="true">${icon('bell')}Lembrete enviado</span>` : '';
+      return `<li class="cr" data-how="${how}" style="--pc:${pr.c}"><i class="cr-bar" aria-hidden="true"></i><time><b>${t0}</b><small>${t1}</small></time><span class="cr-who"><b>${who}</b><span>${svc} · ${dur}</span></span><em class="cr-how is-${how}"><span class="cr-now">${icon(DUO_IC[how])}${hows}</span>${before}</em><span class="cr-pro"><img src="assets/equipe/${pr.img}" alt="" width="64" height="64" loading="lazy" decoding="async"><small>${pr.n}</small></span>${how === 'ok' ? '' : '<span class="cr-free" aria-hidden="true">Horário livre</span>'}</li>`;
     }).join('');
-    calm.innerHTML = `<div class="cl"><header class="cl-top"><span class="cl-logo" aria-hidden="true">BF</span><span class="cl-salon"><b>Studio Bela Flor</b><small>Sexta, 13 de novembro</small></span><span class="cl-sum"><span><b>6</b> horários</span><span class="is-good"><b>0</b> conflitos</span><span class="is-good"><b>0</b> mensagens para responder</span></span></header><ol class="cl-list">${rows}</ol></div>`;
+    calm.innerHTML = `<div class="cl"><header class="cl-top"><span class="cl-logo" aria-hidden="true">BF</span><span class="cl-salon"><b>Studio Bela Flor</b><small>Sexta, 13 de novembro</small></span><span class="cl-sum"><span><b data-duo-n>6</b> horários</span><span class="is-good"><b>0</b> conflitos</span><span class="is-good"><b>0</b> mensagens para responder</span></span></header><ol class="cl-list">${rows}</ol></div>`;
 
-    const mob = mqMobile.matches;
-    const home = mob ? 8 : 38;
-    let v = 50;
-    const set = (x) => {
-      v = clamp(x, 4, 96);
-      stage.style.setProperty('--cut', `${v.toFixed(2)}%`);
-      knob.setAttribute('aria-valuenow', String(Math.round(v)));
+    // a linha divide a cena; os cartões vão atrás dela com um pequeno atraso, cada um no seu passo
+    const home = () => (mqMobile.matches ? 4 : 38);
+    const ends = () => (mqMobile.matches ? { old: 96, new: 4 } : { old: 86, new: 14 });
+    const line = { v: home() };
+    const tow = { v: home() };
+    const pull = (v) => {
+      const w = stage.clientWidth / 100; const m = mqMobile.matches;
+      chat.style.transform = `translate3d(${((m ? (v - 96) * 0.16 : (v - 38) * 0.3) * w).toFixed(2)}px, 0, 0)`;
+      note.style.transform = `translate3d(${((v - 38) * 0.62 * w).toFixed(2)}px, 0, 0) rotate(3deg)`;
+      calm.style.transform = `translate3d(${((m ? (v - 4) * 0.16 : (v - 38) * 0.5) * w).toFixed(2)}px, 0, 0)`;
     };
-    // no celular as duas metades não cabem lado a lado: começa no caderno e termina na agenda inteira
-    set(mob ? 92 : home);
+    const set = (x) => { line.v = clamp(x, 4, 96); stage.style.setProperty('--cut', `${line.v.toFixed(2)}%`); };
+    const say = () => knob.setAttribute('aria-valuenow', String(Math.round(line.v)));
+    const move = (x) => {
+      set(x);
+      if (anim) G.to(tow, { v: line.v, duration: 0.8, ease: 'power3.out', overwrite: true, onUpdate: () => pull(tow.v) });
+      else { tow.v = line.v; pull(line.v); }
+    };
+    set(home()); pull(home()); say();
+
+    // o que acontece de cada lado enquanto ele está à mostra
+    let play = {};
+    const build = () => {
+      Object.values(play).forEach((t) => t.progress(1).kill());
+      // o WhatsApp: as mensagens chegam uma a uma, e o caderno é riscado e corrigido por causa delas
+      const inn = $('.chat-in', feed); const cbs = $$('.cb', feed); const first = 3;
+      const tall = inn.offsetHeight; const off = cbs.map((c) => tall - c.offsetTop - c.offsetHeight);
+      const [l9, , l14, l15, l16, l17] = $$('p:not(.note-day)', note);
+      const old = G.timeline({ paused: true });
+      const at = (k) => 0.7 + (k - first) * 0.56;
+      const strike = (p, t) => old.fromTo($('s', p), { backgroundSize: '0% 1.5px' }, { backgroundSize: '100% 1.5px', duration: 0.4, ease: 'power2.inOut' }, t);
+      const write = (p, t) => old.fromTo(p, { clipPath: 'inset(-20% 100% -20% 0%)' }, { clipPath: 'inset(-20% -10% -20% 0%)', duration: 0.6, ease: 'power1.inOut' }, t);
+      const wait = { n: 32 };
+      cbs.slice(first).forEach((c, i) => {
+        const k = first + i;
+        old.fromTo(inn, { y: off[k - 1] }, { y: off[k], duration: 0.42, ease: 'power3.out', immediateRender: !i }, at(k))
+          .fromTo(c, { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.42, ease: 'back.out(1.5)' }, at(k) + 0.05);
+        if (DUO_CHAT[k][0] !== 'in') return;
+        old.to(wait, { n: '+=1', duration: 0.05 }, at(k) + 0.05)
+          .fromTo(unread, { scale: 1.14 }, { scale: 1, duration: 0.35, ease: 'power2.out', immediateRender: false }, at(k) + 0.1);
+      });
+      strike(l9, at(3) + 0.25); strike(l14, at(5) + 0.25); write(l16, at(6)); write(l15, at(7) + 0.15); strike(l15, at(8) + 0.35); write(l17, at(9) + 0.2);
+      old.to({}, { duration: 1.4 });
+
+      // a agenda: quem tinha lembrete confirma, e quem estava procurando ocupa o horário livre
+      const cr = $$('.cr', calm); const num = $('[data-duo-n]', calm); const now = $('.cl-now', calm);
+      const count = { n: cr.filter((r) => r.dataset.how === 'ok').length };
+      const day = G.timeline({ paused: true });
+      cr.forEach((r, k) => {
+        const t = 0.75 + k * 0.5; const fin = $('.cr-now', r); const pre = $('.cr-pre', r);
+        day.fromTo($('.cr-bar', r), { scaleY: 0.18, opacity: 0.45 }, { scaleY: 1, opacity: 1, duration: 0.5, ease: 'expo.out' }, t);
+        if (pre) {
+          day.fromTo(pre, { opacity: 1, y: 0 }, { opacity: 0, y: -12, duration: 0.3, ease: 'power2.in' }, t)
+            .fromTo(fin, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, t + 0.22);
+        } else {
+          day.fromTo($('.cr-free', r), { opacity: 1, x: 0 }, { opacity: 0, x: -14, duration: 0.3, ease: 'power2.in' }, t)
+            .fromTo([$('.cr-who', r), fin, $('.cr-pro', r)], { opacity: 0, x: 26 }, { opacity: 1, x: 0, duration: 0.6, ease: 'expo.out', stagger: 0.07 }, t + 0.18)
+            .to(count, { n: '+=1', duration: 0.05 }, t + 0.2);
+        }
+        day.fromTo(r, { backgroundColor: 'rgba(252, 236, 242, 0)' }, { backgroundColor: 'rgba(252, 236, 242, 1)', duration: 0.22 }, t + 0.1)
+          .to(r, { backgroundColor: 'rgba(252, 236, 242, 0)', duration: 0.7 }, t + 0.4);
+      });
+      day.fromTo($('span', now), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, 3.75)
+        .fromTo($('i', now), { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: 'power2.inOut' }, 3.85)
+        .to({}, { duration: 1.2 });
+      play = { old, new: day };
+      // os dois números acompanham a cena, para a frente e para trás
+      old.eventCallback('onUpdate', () => { const n = `${Math.round(wait.n)} não lidas`; if (unread.textContent !== n) unread.textContent = n; });
+      day.eventCallback('onUpdate', () => { const n = String(Math.round(count.n)); if (num.textContent !== n) num.textContent = n; });
+      ['old', 'new'].forEach((s) => play[s].progress(1).pause(0));
+      unread.textContent = `${wait.n} não lidas`; num.textContent = count.n;
+    };
+
+    // o vaivém: a linha descobre um lado, ele vive um pouco, e ela volta para o outro. Sem parar, enquanto a seção está na tela
+    let side = ''; let seen = false; let paused = false; let held = false; let wake = null; let glide = null;
+    const other = (s) => (s === 'old' ? 'new' : 'old');
+    const go = (s) => {
+      side = s;
+      const to = ends()[s]; const from = { v: line.v }; const t = play[s]; const back = play[other(s)];
+      if (glide) glide.kill();
+      back.pause();
+      glide = G.to(from, { v: to, duration: 0.7 + (Math.abs(to - line.v) / 82) * 1.15, ease: 'power2.inOut', onUpdate: () => move(from.v),
+        // com o outro lado já escondido, ele volta ao começo para a próxima vez
+        onComplete: () => { say(); G.to(back, { time: 0, duration: 0.5, ease: 'none' }); } });
+      t.eventCallback('onComplete', () => { if (!held && !paused) go(other(s)); });
+      t.play(0);
+    };
+    const run = () => {
+      if (!seen || paused || held) { if (glide) glide.pause(); if (side) play[side].pause(); return; }
+      if (!side) { go('old'); return; }
+      if (glide && glide.progress() < 1) glide.play();
+      if (play[side].progress() < 1) play[side].play(); else go(other(side));
+    };
+    const hold = () => { if (!anim) return; held = true; if (wake) wake.kill(); run(); if (glide) { glide.kill(); glide = null; } };
+    // soltou: espera um pouco e segue sozinho, mostrando o lado que ficou escondido
+    const free = (wait) => {
+      if (!anim) return;
+      if (wake) wake.kill();
+      wake = G.delayedCall(wait, () => { held = false; if (paused || !seen) side = line.v > 50 ? 'old' : 'new'; else go(line.v > 50 ? 'new' : 'old'); });
+    };
     let drag = false;
     const at = (e) => { const r = stage.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; };
-    const sw = { v: mob ? 92 : home };
-    stage.addEventListener('pointerdown', (e) => { drag = true; stage.setPointerCapture(e.pointerId); stage.classList.add('is-drag'); set(at(e)); if (G) G.killTweensOf(sw); });
-    stage.addEventListener('pointermove', (e) => { if (drag) set(at(e)); });
-    const up = () => { drag = false; stage.classList.remove('is-drag'); };
+    stage.addEventListener('pointerdown', (e) => { drag = true; hold(); stage.setPointerCapture(e.pointerId); stage.classList.add('is-drag'); move(at(e)); });
+    stage.addEventListener('pointermove', (e) => { if (drag) move(at(e)); });
+    const up = () => { if (!drag) return; drag = false; stage.classList.remove('is-drag'); say(); free(2.4); };
     stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
     knob.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); set(v - 5); }
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); set(v + 5); }
-      if (e.key === 'Home') { e.preventDefault(); set(4); }
-      if (e.key === 'End') { e.preventDefault(); set(96); }
+      const to = { ArrowLeft: line.v - 5, ArrowDown: line.v - 5, ArrowRight: line.v + 5, ArrowUp: line.v + 5, Home: 4, End: 96 }[e.key];
+      if (to == null) return;
+      e.preventDefault(); hold(); move(to); say(); free(5);
     });
-    if (!anim) { if (mob) set(8); return; }
-    whenSeen(stage, () => {
-      const tl = G.timeline({ onUpdate: () => set(sw.v) });
-      if (mob) tl.to(sw, { v: 8, duration: 2.2, ease: 'power2.inOut', delay: 0.6 });
-      else {
-        tl.to(sw, { v: 70, duration: 1.1, ease: 'power2.inOut' })
-          .to(sw, { v: 24, duration: 1.4, ease: 'power2.inOut' })
-          .to(sw, { v: home, duration: 1, ease: 'power2.inOut' });
-      }
-      G.fromTo($$('.cb', feed), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.12, ease: 'expo.out' });
-      G.fromTo($$('.cr, .cl-now', calm), { opacity: 0, x: 26 }, { opacity: 1, x: 0, duration: 0.9, stagger: 0.07, ease: 'expo.out', delay: 0.3, clearProps: 'transform' });
-    }, '0px 0px -25% 0px');
+    if (!anim) return;
+
+    const btn = $('.duo-pause', duo);
+    btn.hidden = false;
+    btn.addEventListener('click', () => {
+      paused = !paused;
+      btn.classList.toggle('is-paused', paused); btn.setAttribute('aria-pressed', String(paused)); btn.setAttribute('aria-label', paused ? 'Tocar a comparação' : 'Pausar a comparação');
+      run();
+    });
+    build();
+    let wide = stage.clientWidth;
+    addEventListener('resize', () => {
+      if (stage.clientWidth === wide) return;
+      wide = stage.clientWidth;
+      if (glide) { glide.kill(); glide = null; }
+      build();
+      side = ''; set(home()); tow.v = line.v; pull(line.v); run();
+    });
+    new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }, { rootMargin: '0px 0px -25% 0px' }).observe(stage);
   }
 
   /* =========================================================
@@ -3435,7 +3535,7 @@
     });
   };
   const watch = (el, gd, sec) => {
-    new IntersectionObserver(([e]) => { gd.live = e.isIntersecting; if (sec) sec.classList.toggle('is-live', e.isIntersecting); }, { rootMargin: '120px 0px' }).observe(el);
+    new IntersectionObserver((es, _, e = es[es.length - 1]) => { gd.live = e.isIntersecting; if (sec) sec.classList.toggle('is-live', e.isIntersecting); }, { rootMargin: '120px 0px' }).observe(el);
   };
 
   function initPlans() {
@@ -3517,7 +3617,7 @@
       }
     };
     const team = bindTeam($('.bq-top', box), (k) => showPlan(k));
-    if (anim) new IntersectionObserver(([e]) => box.closest('section').classList.toggle('is-live', e.isIntersecting), { rootMargin: '120px 0px' }).observe(box);
+    if (anim) new IntersectionObserver((es, _, e = es[es.length - 1]) => box.closest('section').classList.toggle('is-live', e.isIntersecting), { rootMargin: '120px 0px' }).observe(box);
     cards.forEach((c, k) => c.addEventListener('pointerenter', () => { if (canHover) gs[k].to(BLOOMS[k], false, 1); }));
     cards.forEach((c, k) => c.addEventListener('pointerleave', () => { if (canHover && k !== plan) gs[k].to(BLOOMS[k], false, 0.5); }));
     cards.forEach((c, k) => c.addEventListener('click', (e) => { if (!e.target.closest('a')) { team.pick(k); showPlan(k); } }));
