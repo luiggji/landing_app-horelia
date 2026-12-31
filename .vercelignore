@@ -1,0 +1,8 @@
+# Só a página vai ao ar: bastidores ficam no repositório.
+/docs
+/ferramentas
+/screens
+/video
+/build_screens.cjs
+/README.md
+/topo.md
