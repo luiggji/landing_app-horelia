@@ -14,8 +14,11 @@ Uma página, dois públicos: a cliente baixa o app de agendamento; a dona do sal
 ![GSAP](https://img.shields.io/badge/GSAP-3-6B3B52?logo=greensock&logoColor=white)
 ![WebGL 2](https://img.shields.io/badge/WebGL-2-6B3B52?logo=webgl&logoColor=white)
 ![Build](https://img.shields.io/badge/build-nenhum-C9A1D9)
+![Vercel](https://img.shields.io/badge/no%20ar-Vercel-12060D?logo=vercel&logoColor=white)
 
-[Ver a página por dentro](#a-página-de-cima-para-baixo) · [Rodar](#rodando-localmente) · [A cena do topo](#a-cena-do-topo) · [Antes de publicar](#antes-de-publicar)
+**[horelia.vercel.app](https://horelia.vercel.app/)**
+
+[Ver a página por dentro](#a-página-de-cima-para-baixo) · [Rodar](#rodando-localmente) · [A cena do topo](#a-cena-do-topo) · [Publicação](#publicação) · [O que falta](#o-que-falta)
 
 <img src="docs/readme/topo.webp" alt="Topo da página da Horélia, com o título Beleza no seu tempo" width="100%">
 
@@ -47,7 +50,8 @@ cd landing_app-horelia
 python -m http.server 5180 --bind 127.0.0.1
 ```
 
-Abra `http://127.0.0.1:5180/`. Abrir o `index.html` direto do disco não funciona: a cena do topo não carrega.
+Abra `http://127.0.0.1:5180/`. Abrir o `index.html` direto do disco não funciona: a cena do topo não carrega. O WhatsApp e o
+e-mail ficam escondidos no computador, porque vêm da configuração da hospedagem (veja [Publicação](#publicação)).
 
 ## A cena do topo
 
@@ -81,20 +85,37 @@ Os detalhes, as fontes das imagens e as licenças estão em [`topo.md`](topo.md)
 
 1. **Topo:** uma cena só, da faixa de luz ao olhar.
 2. **Nichos:** uma linha que corre com a rolagem.
-3. **Horélia Negócios:** a comparação "O mesmo dia, de dois jeitos", que se arrasta.
+3. **Horélia Negócios:** a comparação "O mesmo dia, de dois jeitos", que vai e volta sozinha.
 4. **Hub:** oito ganhos do salão ligados à central.
 5. **O mês em 3D:** o mês do salão, com faltas, equipe e meta.
 6. **Feito para cada negócio:** quatro painéis de foto, um por tipo de negócio.
 7. **Planos:** Botão, Flor, Buquê e Jardim, com flores que crescem conforme a equipe.
-8. **Perguntas frequentes.**
+8. **Perguntas frequentes:** as respostas curtas para quem agenda e para quem atende.
 9. **Mapa:** um filme curto que termina na vitrine do salão.
 10. **Baixar:** lojas, QR code e a parede de telas reais. Depois, o rodapé com o nome gigante.
+
+## As outras páginas
+
+| Endereço | O que é |
+|---|---|
+| `/termos/` | termos de uso, para quem agenda e para salões |
+| `/privacidade/` | política de privacidade (LGPD) |
+| `/cookies/` | o que o site guarda no navegador: nada |
+| `/excluir-conta/` | como excluir a conta, com ou sem o app (o Google Play exige este endereço) |
+| `/ajuda/` | central de ajuda e contato |
+| `/sobre/` | sobre a Horélia |
+
+São HTML puro, com um estilo próprio e leve (`pagina.css`), sem animação. Mudou uma regra do produto? O texto muda junto, e a data
+no começo dos termos e da privacidade também.
 
 ## Estrutura
 
 | Caminho | O que é |
 |---|---|
-| `index.html`, `site.css`, `site.js` | a página inteira |
+| `index.html`, `site.css`, `site.js` | a página de entrada |
+| `termos/`, `privacidade/`, `cookies/`, `excluir-conta/`, `ajuda/`, `sobre/`, `404.html`, `pagina.css` | as páginas de texto |
+| `api/contato.js`, `contato.js` | o WhatsApp e o e-mail, lidos da configuração da hospedagem |
+| `vercel.json`, `.vercelignore`, `robots.txt`, `sitemap.xml` | publicação, cabeçalhos de segurança e buscadores |
 | `vendor/` | GSAP 3 com ScrollTrigger, Lenis (rolagem suave) e o gerador de QR code |
 | `assets/topo/` | a cena do topo: vídeo em pacotes, vídeo do celular e imagens paradas |
 | `assets/mundos/`, `assets/telas/`, `assets/painel/`, `assets/equipe/` | fotos dos tipos de negócio, telas do app e do painel, equipe de exemplo |
@@ -109,13 +130,31 @@ Os detalhes, as fontes das imagens e as licenças estão em [`topo.md`](topo.md)
 - Toda animação respeita "reduzir movimento".
 - A pessoa do vídeo é de banco de imagens: nada de depoimento, nome ou frase ao lado dela.
 
-## Antes de publicar
+## Publicação
 
-- [ ] Links das lojas (`STORE_URLS`, no `site.js`)
-- [ ] Destino dos botões "Testar grátis", "Entrar no Negócios" e WhatsApp
-- [ ] Rodapé: termos de uso, privacidade, cookies, excluir conta, ajuda e redes
-- [ ] Imagem de compartilhamento (`og:image`), para o link aparecer bonito no WhatsApp e no Instagram
-- [ ] Domínio definitivo no `canonical` e no QR code (`DOWNLOAD_URL`, no `site.js`)
+O site fica na [Vercel](https://vercel.com), ligado a este repositório: cada envio para a `main` publica sozinho em
+[horelia.vercel.app](https://horelia.vercel.app/). Não há etapa de build, e o `.vercelignore` deixa os bastidores de fora.
+
+O contato não fica no código. São duas variáveis de ambiente no projeto da Vercel:
+
+| Variável | Formato |
+|---|---|
+| `CONTATO_WHATSAPP` | só números, com 55 e DDD: `5543900000000` |
+| `CONTATO_EMAIL` | o e-mail de atendimento |
+
+Depois de mudar uma delas, publique de novo. Sem elas, os botões de contato somem e o teste grátis avisa que abre em breve: nenhum
+botão leva a lugar nenhum.
+
+**Quando houver domínio próprio,** troque `https://horelia.vercel.app` nas páginas `.html`, no `robots.txt` e no
+`sitemap.xml`. O QR code segue o endereço sozinho.
+
+## O que falta
+
+- [ ] Links das lojas (`STORE_URLS`, no `site.js`). Até lá, os botões avisam que o app está chegando
+- [ ] Endereço do Horélia Negócios em "Entrar no Negócios". Até lá, o link leva à central de ajuda
+- [ ] Perfil no Instagram, para voltar ao rodapé
+- [ ] Domínio próprio
+- [ ] Revisão dos termos e da privacidade por um advogado
 
 ## Autoria e direitos
 
