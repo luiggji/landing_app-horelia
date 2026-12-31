@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cookies no site da Horélia</title>
-<meta name="description" content="O site da Horélia não usa cookies, não mede visitas e não mostra anúncios.">
+<meta name="description" content="O site da Horélia só usa cookies essenciais. Não mede visitas e não mostra anúncios.">
 <meta name="theme-color" content="#12060D">
 <link rel="canonical" href="https://horelia.vercel.app/cookies/">
 <link rel="icon" type="image/png" href="/assets/icone.png">
@@ -12,15 +12,17 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Cookies no site da Horélia">
-<meta property="og:description" content="O site da Horélia não usa cookies, não mede visitas e não mostra anúncios.">
+<meta property="og:description" content="O site da Horélia só usa cookies essenciais. Não mede visitas e não mostra anúncios.">
 <meta property="og:image" content="https://horelia.vercel.app/assets/compartilhar.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&amp;family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/pagina.css?v=1">
+<link rel="stylesheet" href="/aviso.css?v=1">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<script src="/aviso.js?v=1"></script>
 <header class="topo">
 <a class="marca" href="/" aria-label="Horélia, página inicial"><span></span></a>
 <nav aria-label="Atalhos"><a href="/#negocios">Para salões</a><a href="/#perguntas">Perguntas</a><a class="forte" href="/#baixar">Baixar o app</a></nav>
@@ -28,26 +30,28 @@
 <main id="conteudo">
 <div class="abre">
 <h1>Cookies</h1>
-<p class="lead">Este site não usa cookies. Veja o que isso quer dizer e o que muda no painel do salão.</p>
+<p class="lead">O que este site guarda no seu navegador, para quê e como você apaga.</p>
 <p class="versao">Vale a partir de <time datetime="2026-12-31">31 de dezembro de 2026</time>.</p>
 </div>
-<nav class="indice" aria-label="Nesta página"><ol><li><a href="#o-que-sao">O que são cookies</a></li><li><a href="#neste-site">Neste site</a></li><li><a href="#de-fora">O que vem de fora</a></li><li><a href="#horelia-negocios">No Horélia Negócios</a></li><li><a href="#se-mudar">Se isso mudar</a></li></ol></nav>
+<nav class="indice" aria-label="Nesta página"><ol><li><a href="#o-que-sao">O que são cookies</a></li><li><a href="#neste-site">Neste site</a></li><li><a href="#apagar">Como apagar</a></li><li><a href="#horelia-negocios">No Horélia Negócios</a></li><li><a href="#se-mudar">Se isso mudar</a></li></ol></nav>
 <article>
 <section id="o-que-sao">
 <h2>O que são cookies</h2>
-<p>São pequenos arquivos que um site guarda no seu navegador para lembrar de você. Alguns são necessários, outros servem para medir
+<p>São pequenos arquivos que um site guarda no seu navegador para lembrar de você. Alguns são essenciais, outros servem para medir
 visitas ou mostrar anúncios.</p>
 </section>
 <section id="neste-site">
 <h2>Neste site</h2>
-<p>Não usamos cookies nem outra forma de guardar dados no seu navegador. Também não há medição de visitas nem anúncios. Por isso você
-não vê um aviso pedindo para aceitar cookies.</p>
+<p>Usamos um só, e ele é essencial:</p>
+<dl class="linhas">
+<div><dt>horelia_aviso</dt><dd>Lembra que você já viu o aviso de cookies, para ele não aparecer a cada visita. Vale por 6 meses e não identifica você.</dd></div>
+</dl>
+<p>Não medimos visitas, não mostramos anúncios e não seguimos você em outros sites. Ao abrir o WhatsApp ou uma loja de aplicativos,
+você sai daqui e valem as regras deles.</p>
 </section>
-<section id="de-fora">
-<h2>O que vem de fora</h2>
-<p>As letras da página vêm do Google Fonts. O Google recebe o seu endereço IP para entregar os arquivos, sem usar cookies nessa
-entrega.</p>
-<p>Ao abrir o WhatsApp ou uma loja de aplicativos, você sai daqui e valem as regras deles.</p>
+<section id="apagar">
+<h2>Como apagar</h2>
+<p>Nas configurações do navegador, apague os dados deste site. O aviso volta a aparecer, e o resto funciona igual.</p>
 </section>
 <section id="horelia-negocios">
 <h2>No Horélia Negócios</h2>
@@ -56,8 +60,8 @@ entrada. Ao sair da conta, a sessão é apagada.</p>
 </section>
 <section id="se-mudar">
 <h2>Se isso mudar</h2>
-<p>Se um dia usarmos cookies que não sejam necessários, vamos pedir a sua permissão antes. Você vai poder dizer não e mudar de ideia
-depois, e esta página será atualizada.</p>
+<p>Se um dia usarmos cookies para medir visitas ou mostrar anúncios, vamos pedir a sua permissão antes. Recusar vai ser tão fácil
+quanto aceitar, e você vai poder mudar de ideia depois.</p>
 </section>
 </article>
 </main>

@@ -100,7 +100,7 @@ Os detalhes, as fontes das imagens e as licenças estão em [`topo.md`](topo.md)
 |---|---|
 | `/termos/` | termos de uso, para quem agenda e para salões |
 | `/privacidade/` | política de privacidade (LGPD) |
-| `/cookies/` | o que o site guarda no navegador: nada |
+| `/cookies/` | o que o site guarda no navegador: só o cookie do aviso |
 | `/excluir-conta/` | como excluir a conta, com ou sem o app (o Google Play exige este endereço) |
 | `/ajuda/` | central de ajuda e contato |
 | `/sobre/` | sobre a Horélia |
@@ -114,6 +114,7 @@ no começo dos termos e da privacidade também.
 |---|---|
 | `index.html`, `site.css`, `site.js` | a página de entrada |
 | `termos/`, `privacidade/`, `cookies/`, `excluir-conta/`, `ajuda/`, `sobre/`, `404.html`, `pagina.css` | as páginas de texto |
+| `aviso.js`, `aviso.css` | o aviso de cookies, em todas as páginas |
 | `api/contato.js`, `contato.js` | o WhatsApp e o e-mail, lidos da configuração da hospedagem |
 | `vercel.json`, `.vercelignore`, `robots.txt`, `sitemap.xml` | publicação, cabeçalhos de segurança e buscadores |
 | `vendor/` | GSAP 3 com ScrollTrigger, Lenis (rolagem suave) e o gerador de QR code |
@@ -128,6 +129,8 @@ no começo dos termos e da privacidade também.
 
 - Preços, limites e condições seguem os planos oficiais. Nenhum número, depoimento ou logo inventado.
 - Toda animação respeita "reduzir movimento".
+- O site só guarda o cookie `horelia_aviso`. Medição de visitas ou anúncio só entra com "Recusar" no aviso e com a página de cookies
+  atualizada, e nada carrega antes da resposta.
 - A pessoa do vídeo é de banco de imagens: nada de depoimento, nome ou frase ao lado dela.
 
 ## Publicação

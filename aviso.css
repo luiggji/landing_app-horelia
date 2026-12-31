@@ -1,0 +1,23 @@
+/* Horélia · o aviso de cookies, igual na página de entrada e nas páginas de texto. */
+html { scroll-padding-bottom: var(--aviso, 0px); }
+body { padding-bottom: var(--aviso, 0px); }
+
+.aviso {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px 28px;
+  padding: 10px clamp(20px, 5vw, 72px) calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(250, 216, 226, .16); background: #1D0B15; color: rgba(248, 237, 239, .84);
+  animation: aviso .5s cubic-bezier(.16, 1, .3, 1) both;
+}
+.aviso p { margin: 0; font: 400 14.5px/1.5 'Montserrat', system-ui, sans-serif; text-wrap: pretty; }
+.aviso a { display: inline-block; padding: 11px 0; margin: -11px 0 -11px 6px; color: #FFF4F7; text-decoration: underline; text-decoration-color: rgba(242, 169, 194, .6); text-underline-offset: 3px; }
+.aviso a:hover { text-decoration-color: currentColor; }
+.aviso button { flex: none; min-height: 44px; padding: 0 24px; border: 0; border-radius: 999px; background: rgba(250, 216, 226, .14); color: #FFF4F7; font: 600 14.5px/1 'Montserrat', system-ui, sans-serif; cursor: pointer; transition: background-color .25s; }
+.aviso button:hover { background: rgba(250, 216, 226, .24); }
+.aviso :focus-visible { outline: 2px solid #F2A9C2; outline-offset: 3px; border-radius: 4px; }
+.aviso button:focus-visible { border-radius: 999px; }
+
+@keyframes aviso { from { transform: translateY(100%); } }
+@media (max-width: 600px) { .aviso p { font-size: 13.5px; } .aviso a { margin-left: 0; } .aviso button { padding: 0 20px; } }
+@media (prefers-reduced-motion: reduce) { .aviso { animation: none; } }
+@media print { .aviso { display: none; } }
